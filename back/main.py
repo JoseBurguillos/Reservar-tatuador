@@ -43,3 +43,21 @@ def crear_cita(datos: CitaNueva):
         sesion.commit()      # la guarda de verdad
         sesion.refresh(cita) # la recarga para tener su id
         return cita
+    
+@app.patch("/citas/{id_cita}/cancelar")
+def cancelar_cita(id_cita: int):
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)          # busca la cita por su id
+        if cita is None:
+            raise HTTPException(status_code=404, detail="No existe esa cita")
+
+        cita.estado = "cancelada"                 # cambiamos solo el estado
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
+        return cita
+
+
+
+
+
