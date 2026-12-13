@@ -1,5 +1,5 @@
-from datetime import datetime, time
 from sqlmodel import Session, select
+from datetime import date, datetime, time, timedelta
 
 from modelos import Cita
 
@@ -31,6 +31,20 @@ def hay_solape(sesion: Session, inicio: datetime, fin: datetime) -> bool:
         Cita.estado != "cancelada",
     )
     return sesion.exec(consulta).first() is not None
+
+def huecos_libres(sesion: Session, dia: date, duracion_horas: int) -> list[datetime]:
+    """Horas de inicio en las que cabe una cita de esa duración ese día."""
+    huecos = []
+    inicio = datetime.combine(dia, time(9, 0))   # empezamos a probar a las 9:00
+    ultima = datetime.combine(dia, time(20, 0))  # y paramos al cierre
+
+    while inicio < ultima:
+        fin = inicio + timedelta(hours=duracion_horas)
+        if dentro_de_horario(inicio, fin) and not hay_solape(sesion, inicio, fin):
+            huecos.append(inicio)               # cabe → lo apuntamos
+        inicio += timedelta(hours=1)            # probamos la hora siguiente
+
+    return huecos
 
 if __name__ == "__main__":
     # Pruebas rápidas (el 14/12/2026 es lunes)

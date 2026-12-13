@@ -1,10 +1,11 @@
 from fastapi import FastAPI, HTTPException
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
+from datetime import date
 
 from database import engine           
 from modelos import Cita, CitaNueva, Cliente             
 
-from reglas import dentro_de_horario, hay_solape
+from reglas import dentro_de_horario, hay_solape, huecos_libres
 
 app = FastAPI()
 
@@ -56,6 +57,11 @@ def cancelar_cita(id_cita: int):
         sesion.commit()
         sesion.refresh(cita)
         return cita
+    
+@app.get("/huecos")
+def ver_huecos(fecha: date, duracion_horas: int = 1):
+    with Session(engine) as sesion:
+        return huecos_libres(sesion, fecha, duracion_horas)
 
 
 
