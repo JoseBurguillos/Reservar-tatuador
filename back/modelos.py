@@ -23,7 +23,8 @@ class Cita(SQLModel, table=True):
     
 class CitaNueva(SQLModel):
     """Lo que llega en el JSON. Sin table=True: no es tabla, solo valida y convierte."""
-    cliente_id: int
+    nombre: str
+    telefono: str
     inicio: NaiveDatetime
     fin: NaiveDatetime
     descripcion: str | None = None

@@ -2,7 +2,7 @@ from fastapi import FastAPI, HTTPException
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
 
 from database import engine           
-from modelos import Cita, CitaNueva             
+from modelos import Cita, CitaNueva, Cliente             
 
 from reglas import dentro_de_horario, hay_solape
 
@@ -26,11 +26,18 @@ def crear_cita(datos: CitaNueva):
     if not dentro_de_horario(datos.inicio, datos.fin):
         raise HTTPException(status_code=400, detail="Fuera del horario del estudio")
     
-    cita=Cita.model_validate(datos) #la convertimos en Cita (la tabla)
     with Session(engine) as sesion:
         
         if hay_solape(sesion, datos.inicio, datos.fin):
             raise HTTPException(status_code=409, detail="Ese hueco ya está ocupado")
+        
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == datos.telefono)).first()
+        if cliente is None:                      # no existe → lo creamos
+            cliente = Cliente(nombre=datos.nombre, telefono=datos.telefono)
+            sesion.add(cliente)
+            sesion.flush()                       # le da un id sin guardar aún
+
+        cita = Cita.model_validate(datos, update={"cliente_id": cliente.id}) 
         
         sesion.add(cita)     # BD: la mete en el carrito (esto sería el INSERT)
         sesion.commit()      # la guarda de verdad
