@@ -1,0 +1,38 @@
+from fastapi import FastAPI, HTTPException
+from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
+
+from database import engine           
+from modelos import Cita, CitaNueva             
+
+from reglas import dentro_de_horario, hay_solape
+
+app = FastAPI()
+
+
+@app.get("/")
+def inicio():
+    return {"mensaje": "Hola, soy la API del tatuador"}
+
+
+@app.get("/citas")#Enseña todas las citas
+def listar_citas():
+    with Session(engine) as sesion: # abre la conversión  con la nase de datos
+        return sesion.exec(select(Cita)).all()
+        #Le pedimos Select * from citas.....
+        
+@app.post("/citas")          # HTTP: alguien ENVÍA una cita nueva
+def crear_cita(datos: CitaNueva):
+    
+    if not dentro_de_horario(datos.inicio, datos.fin):
+        raise HTTPException(status_code=400, detail="Fuera del horario del estudio")
+    
+    cita=Cita.model_validate(datos) #la convertimos en Cita (la tabla)
+    with Session(engine) as sesion:
+        
+        if hay_solape(sesion, datos.inicio, datos.fin):
+            raise HTTPException(status_code=409, detail="Ese hueco ya está ocupado")
+        
+        sesion.add(cita)     # BD: la mete en el carrito (esto sería el INSERT)
+        sesion.commit()      # la guarda de verdad
+        sesion.refresh(cita) # la recarga para tener su id
+        return cita
