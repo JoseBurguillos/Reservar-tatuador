@@ -1,6 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, UploadFile
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
 from datetime import date
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
 from database import engine           
 from modelos import Cita, CitaNueva, Cliente             
@@ -8,6 +10,14 @@ from modelos import Cita, CitaNueva, Cliente
 from reglas import dentro_de_horario, hay_solape, huecos_libres
 
 app = FastAPI()
+
+CARPETA_IMAGENES = Path(__file__).parent / "imagenes"
+CARPETA_IMAGENES.mkdir(exist_ok=True)
+app.mount("/imagenes",                              # 1. la dirección
+          StaticFiles(directory=CARPETA_IMAGENES),  # 2. la carpeta de donde saca los archivos
+          name="imagenes")                          # 3. un nombre interno (casi nunca se usa)
+EXTENSIONES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".webp"}
+TAMANO_MAXIMO = 5 * 1024 * 1024 
 
 
 @app.get("/")
@@ -64,6 +74,29 @@ def ver_huecos(fecha: date, duracion_horas: int = 1):
         return huecos_libres(sesion, fecha, duracion_horas)
 
 
+@app.post("/citas/{id_cita}/imagen")
+def subir_imagen(id_cita: int, archivo: UploadFile):
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)
+        if cita is None:
+            raise HTTPException(status_code=404, detail="No existe esa cita")
 
+        extension = Path(archivo.filename).suffix.lower()       # ".jpg", ".png"...
+        
+        if extension not in EXTENSIONES_PERMITIDAS:
+            raise HTTPException(status_code=400, detail="Solo se admiten imágenes JPG, PNG o WEBP")
+        
+        nombre = f"cita_{id_cita}{extension}" # "cita_7.jpg"
+
+        contenido = archivo.file.read()                       # leemos los bytes
+        if len(contenido) > TAMANO_MAXIMO:                    # len() = cuántos bytes pesa
+            raise HTTPException(status_code=413, detail="La imagen no puede pasar de 5 MB")
+        (CARPETA_IMAGENES / nombre).write_bytes(contenido)    # guardamos lo leído
+
+        cita.imagen = f"imagenes/{nombre}"              # en la BD, solo la ruta
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
+        return cita
 
 
