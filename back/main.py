@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 
 from database import engine           
-from modelos import Cita, CitaNueva, Cliente             
+from modelos import Cita, CitaNueva, Cliente          
 
 from reglas import dentro_de_horario, hay_solape, huecos_libres
 
@@ -100,3 +100,18 @@ def subir_imagen(id_cita: int, archivo: UploadFile):
         return cita
 
 
+@app.patch("/citas/{id_cita}/confirmar")
+def confirmar_cita(id_cita: int, presupuesto: float):
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)
+        if cita is None:
+            raise HTTPException(status_code=404, detail="No existe esa cita")
+        if cita.estado != "pendiente":
+            raise HTTPException(status_code=409, detail=f"No se puede confirmar una cita {cita.estado}")
+
+        cita.estado = "confirmada"
+        cita.presupuesto = presupuesto
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
+        return cita
