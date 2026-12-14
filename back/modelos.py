@@ -31,3 +31,5 @@ class CitaNueva(SQLModel):
     descripcion: str | None = None
     zona: str
     tamano_cm: int
+    
+    
