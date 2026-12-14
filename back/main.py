@@ -3,6 +3,7 @@ from sqlmodel import Session, select #Session para abrir una conversación y sel
 from datetime import date
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 from database import engine           
 from modelos import Cita, CitaNueva, Cliente          
@@ -10,6 +11,14 @@ from modelos import Cita, CitaNueva, Cliente
 from reglas import dentro_de_horario, hay_solape, huecos_libres
 
 app = FastAPI()
+
+# CORS: permite que la web de Angular (localhost:4200) llame a esta API
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:4200", "http://127.0.0.1:4200"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 CARPETA_IMAGENES = Path(__file__).parent / "imagenes"
 CARPETA_IMAGENES.mkdir(exist_ok=True)

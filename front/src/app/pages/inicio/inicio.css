@@ -1,0 +1,121 @@
+.hero {
+  padding: 6rem 0 4rem;
+  max-width: 46rem;
+}
+
+.etiqueta {
+  color: var(--acento);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+  margin: 0 0 1rem;
+}
+
+h1 {
+  font-family: var(--fuente-titulos);
+  font-size: clamp(2.6rem, 7vw, 4.8rem);
+  line-height: 1.02;
+  margin: 0 0 1.5rem;
+}
+
+h1 em {
+  color: var(--acento);
+  font-style: italic;
+}
+
+.intro {
+  color: var(--texto-suave);
+  font-size: 1.15rem;
+  max-width: 34rem;
+  margin: 0 0 2.5rem;
+}
+
+.acciones {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.estilos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 2rem 0;
+  border-top: 1px solid var(--borde);
+  border-bottom: 1px solid var(--borde);
+}
+
+.estilos span {
+  font-family: var(--fuente-titulos);
+  font-size: 1.3rem;
+  color: var(--texto-suave);
+}
+
+.estilos span:not(:last-child)::after {
+  content: '·';
+  margin-left: 0.75rem;
+  color: var(--acento);
+}
+
+.pasos {
+  padding: 5rem 0 3rem;
+}
+
+h2 {
+  font-family: var(--fuente-titulos);
+  font-size: 2rem;
+  margin: 0 0 2rem;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1.25rem;
+}
+
+.numero {
+  color: var(--acento);
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+}
+
+.tarjeta h3 {
+  margin: 0.75rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.tarjeta p {
+  color: var(--texto-suave);
+  margin: 0;
+}
+
+.horario {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-bottom: 4rem;
+}
+
+.horario h2 {
+  margin: 0 0 0.25rem;
+}
+
+.horario p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.tramos {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.tramos span {
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  padding: 0.5rem 1.1rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -1,0 +1,70 @@
+import { HttpClient, httpResource } from '@angular/common/http';
+import { Injectable, Signal, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { Cita, CitaNueva } from '../models/cita';
+
+// Todas las llamadas a la API de FastAPI están aquí
+//  - LEER   → httpResource: una petición que funciona como una signal y se repite sola
+//  - ENVIAR → async/await: se ejecuta cuando el usuario pulsa un botón
+//    (firstValueFrom convierte la respuesta de HttpClient en una Promise para poder usar await)
+@Injectable({ providedIn: 'root' })
+export class CitasService {
+  private http = inject(HttpClient);
+  readonly api = 'http://127.0.0.1:8000';
+
+  // ─── LEER ────────────────────────────────────────────────────────────────
+
+  // GET /citas → .value() tiene la lista; .reload() la vuelve a pedir
+  citas() {
+    return httpResource<Cita[]>(() => `${this.api}/citas`);
+  }
+
+  // GET /huecos?fecha=...&duracion_horas=...
+  // Se vuelve a pedir SOLA cada vez que cambia la signal fecha o la signal duracion
+  huecos(fecha: Signal<string>, duracion: Signal<number>) {
+    return httpResource<string[]>(() =>
+      fecha()
+        ? { url: `${this.api}/huecos`, params: { fecha: fecha(), duracion_horas: duracion() } }
+        : undefined, // sin fecha, no pide nada
+    );
+  }
+
+  // ─── ENVIAR ──────────────────────────────────────────────────────────────
+
+  // POST /citas (JSON)
+  crear(datos: CitaNueva) {
+    return firstValueFrom(this.http.post<Cita>(`${this.api}/citas`, datos));
+  }
+
+  // POST /citas/7/imagen (multipart/form-data, como un formulario con "Adjuntar archivo")
+  subirImagen(idCita: number, archivo: File) {
+    const formulario = new FormData();
+    formulario.append('archivo', archivo); // "archivo" = nombre del parámetro en FastAPI
+    return firstValueFrom(this.http.post<Cita>(`${this.api}/citas/${idCita}/imagen`, formulario));
+  }
+
+  // PATCH /citas/7/confirmar?presupuesto=120
+  confirmar(idCita: number, presupuesto: number) {
+    return firstValueFrom(
+      this.http.patch<Cita>(`${this.api}/citas/${idCita}/confirmar`, null, { params: { presupuesto } }),
+    );
+  }
+
+  // PATCH /citas/7/cancelar
+  cancelar(idCita: number) {
+    return firstValueFrom(this.http.patch<Cita>(`${this.api}/citas/${idCita}/cancelar`, null));
+  }
+
+  // Dirección completa de la foto: http://127.0.0.1:8000/imagenes/cita_7.jpg
+  urlImagen(ruta: string) {
+    return `${this.api}/${ruta}`;
+  }
+
+}
+
+// Saca el mensaje que manda FastAPI en "detail" ("Ese hueco ya está ocupado"...)
+export function mensajeDeError(e: unknown, porDefecto = 'Algo ha fallado. Inténtalo de nuevo.'): string {
+  const detalle = (e as { error?: { detail?: unknown } })?.error?.detail;
+  return typeof detalle === 'string' ? detalle : porDefecto;
+}

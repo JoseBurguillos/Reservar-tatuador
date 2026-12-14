@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  padding: 3rem 0 4rem;
+}
+
+.cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+
+h1 {
+  font-family: var(--fuente-titulos);
+  font-size: 2.6rem;
+  margin: 0;
+}
+
+.lista {
+  display: grid;
+  gap: 1rem;
+}
+
+.cita {
+  display: grid;
+  grid-template-columns: 9rem 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.cita.apagada {
+  opacity: 0.45;
+}
+
+img,
+.sin-foto {
+  width: 9rem;
+  height: 9rem;
+  border-radius: var(--radio);
+  object-fit: cover;
+  display: block;
+}
+
+.sin-foto {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border: 1px dashed var(--borde);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.arriba {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.estado {
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.estado[data-estado='pendiente'] { color: #e0b44c; }
+.estado[data-estado='confirmada'] { color: #6fcf97; }
+.estado[data-estado='cancelada'] { color: var(--error); }
+.estado[data-estado='completada'] { color: var(--texto-suave); }
+
+h2 {
+  font-family: var(--fuente-titulos);
+  font-size: 1.5rem;
+  margin: 0.75rem 0 0;
+}
+
+h2::first-letter {
+  text-transform: uppercase; /* "lunes" → "Lunes", sin tocar "de diciembre" */
+}
+
+.hora {
+  font-variant-numeric: tabular-nums;
+  margin: 0.2rem 0 0.75rem;
+  color: var(--acento);
+}
+
+p {
+  margin: 0 0 0.4rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.acciones {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+
+.acciones input {
+  width: 9rem;
+}
+
+.error {
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: var(--radio);
+  padding: 0.8rem 1rem;
+}
+
+@media (max-width: 560px) {
+  .cita {
+    grid-template-columns: 1fr;
+  }
+}
