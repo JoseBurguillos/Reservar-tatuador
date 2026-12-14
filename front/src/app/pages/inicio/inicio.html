@@ -1,0 +1,42 @@
+<section class="hero">
+  <p class="etiqueta">Estudio de tatuaje · Cita previa</p>
+  <h1>Tu próxima pieza,<br /><em>sin esperas.</em></h1>
+  <p class="intro">
+    Reserva en un minuto desde la web o por WhatsApp. Mira los huecos libres,
+    sube tu diseño y recibe el presupuesto del tatuador.
+  </p>
+  <div class="acciones">
+    <a routerLink="/reservar" class="boton">Reservar cita</a>
+    <a href="#como-funciona" class="boton boton-secundario">Cómo funciona</a>
+  </div>
+</section>
+
+<section class="estilos">
+  @for (estilo of estilos; track estilo) {
+    <span>{{ estilo }}</span>
+  }
+</section>
+
+<section id="como-funciona" class="pasos">
+  <h2>Cómo funciona</h2>
+  <div class="rejilla">
+    @for (paso of pasos; track paso.numero) {
+      <article class="tarjeta">
+        <span class="numero">{{ paso.numero }}</span>
+        <h3>{{ paso.titulo }}</h3>
+        <p>{{ paso.texto }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<section class="horario tarjeta">
+  <div>
+    <h2>Horario</h2>
+    <p>Lunes a viernes</p>
+  </div>
+  <div class="tramos">
+    <span>09:00 – 14:00</span>
+    <span>17:00 – 20:00</span>
+  </div>
+</section>

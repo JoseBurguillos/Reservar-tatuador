@@ -1,0 +1,45 @@
+.menu {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.1rem clamp(1.25rem, 5vw, 3rem);
+  background: rgb(14 13 12 / 0.85);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--borde);
+}
+
+.marca {
+  font-family: var(--fuente-titulos);
+  font-size: 1.6rem;
+  color: var(--texto);
+  text-decoration: none;
+}
+
+.marca span {
+  color: var(--acento);
+}
+
+.enlaces {
+  display: flex;
+  gap: 1.75rem;
+}
+
+.enlaces a {
+  color: var(--texto-suave);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.enlaces a:hover,
+.enlaces a.activo {
+  color: var(--texto);
+}
+
+.contenedor {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+}

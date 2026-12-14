@@ -1,0 +1,65 @@
+<header class="cabecera">
+  <h1>Panel del tatuador</h1>
+  <button class="boton boton-secundario" (click)="citas.reload()">Actualizar</button>
+</header>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+@if (citas.error()) {
+  <p class="error">No se ha podido conectar con la API. ¿Está arrancada?</p>
+}
+
+<div class="lista">
+  @for (cita of citas.value() ?? []; track cita.id) {
+    <article class="tarjeta cita" [class.apagada]="cita.estado === 'cancelada'">
+      <!-- Foto del diseño -->
+      @if (cita.imagen) {
+        <a [href]="citasService.urlImagen(cita.imagen)" target="_blank">
+          <img [src]="citasService.urlImagen(cita.imagen)" alt="Diseño de la cita {{ cita.id }}" />
+        </a>
+      } @else {
+        <div class="sin-foto">Sin diseño<br />(asesorar)</div>
+      }
+
+      <!-- Datos -->
+      <div class="datos">
+        <div class="arriba">
+          <span class="estado" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
+          <span class="suave">Cita #{{ cita.id }} · Cliente #{{ cita.cliente_id }}</span>
+        </div>
+        <h2>{{ cita.inicio | date: "EEEE d 'de' MMMM" }}</h2>
+        <p class="hora">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
+        <p>
+          <strong>{{ cita.zona }}</strong> · {{ cita.tamano_cm }} cm
+          @if (cita.presupuesto) {
+            · <strong>{{ cita.presupuesto }} €</strong>
+          }
+        </p>
+        @if (cita.descripcion) {
+          <p class="suave">{{ cita.descripcion }}</p>
+        }
+
+        <!-- Acciones: solo tienen sentido en citas pendientes -->
+        @if (cita.estado === 'pendiente') {
+          <div class="acciones">
+            <input
+              type="number"
+              min="0"
+              placeholder="Presupuesto €"
+              [(ngModel)]="presupuestos[cita.id]"
+            />
+            <button class="boton" (click)="confirmar(cita)" [disabled]="!presupuestos[cita.id]">Confirmar</button>
+            <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+          </div>
+        } @else if (cita.estado === 'confirmada') {
+          <div class="acciones">
+            <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+          </div>
+        }
+      </div>
+    </article>
+  } @empty {
+    <p class="suave">Todavía no hay citas.</p>
+  }
+</div>
