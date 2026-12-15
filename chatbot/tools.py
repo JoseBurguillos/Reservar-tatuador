@@ -49,4 +49,35 @@ def reservar_cita(nombre: str, fecha: str, hora: str, duracion_horas: int,
     return f"Cita reservada (id {cita['id']}), estado pendiente de confirmar por el tatuador."
 
 
-TOOLS = [ver_huecos, reservar_cita]
+@tool
+def ver_mis_citas(config: RunnableConfig) -> str:
+    """Muestra las citas del cliente que está escribiendo.
+    Úsala cuando pregunte por sus citas o antes de cancelar una."""
+    telefono = config["configurable"]["telefono"]
+    try:
+        citas = api.citas_de_cliente(telefono)
+    except api.ErrorAPI as e:
+        return f"Error: {e}"
+    if not citas:
+        return "Este cliente no tiene citas."
+
+    lineas = []
+    for cita in citas:
+        dia = cita["inicio"][:10]          # "2026-12-16"
+        hora = cita["inicio"][11:16]       # "10:00"
+        lineas.append(f"Cita {cita['id']}: {dia} a las {hora}, {cita['zona']}, estado {cita['estado']}")
+    return "\n".join(lineas)
+
+
+@tool
+def cancelar_cita(id_cita: int, config: RunnableConfig) -> str:
+    """Cancela una cita del cliente que está escribiendo.
+    Úsala solo después de ver_mis_citas y de que el cliente confirme cuál quiere cancelar."""
+    telefono = config["configurable"]["telefono"]
+    try:
+        api.cancelar_cita_de_cliente(telefono, id_cita)
+    except api.ErrorAPI as e:
+        return f"No se ha podido cancelar: {e}"
+    return f"Cita {id_cita} cancelada."
+
+TOOLS = [ver_huecos, reservar_cita, ver_mis_citas, cancelar_cita]
