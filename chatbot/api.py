@@ -24,13 +24,13 @@ def crear_cita(datos: dict) -> dict:
     return _comprobar(r)
 
 
-def ver_citas() -> list[dict]:
-    """GET /citas → todas las citas."""
-    r = requests.get(f"{API}/citas")
+def citas_de_cliente(telefono: str) -> list[dict]:
+    """GET /clientes/600.../citas → solo las citas de ese teléfono."""
+    r = requests.get(f"{API}/clientes/{telefono}/citas")
     return _comprobar(r)
 
 
-def cancelar_cita(id_cita: int) -> dict:
-    """PATCH /citas/7/cancelar → la cita cancelada."""
-    r = requests.patch(f"{API}/citas/{id_cita}/cancelar")
+def cancelar_cita_de_cliente(telefono: str, id_cita: int) -> dict:
+    """PATCH /clientes/600.../citas/7/cancelar → solo si la cita es suya."""
+    r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/cancelar")
     return _comprobar(r)

@@ -124,3 +124,30 @@ def confirmar_cita(id_cita: int, presupuesto: float):
         sesion.commit()
         sesion.refresh(cita)
         return cita
+    
+@app.get("/clientes/{telefono}/citas")
+def citas_de_cliente(telefono: str):
+    with Session(engine) as sesion:
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
+        if cliente is None:
+            return []                       # no ha reservado nunca → lista vacía
+        consulta = select(Cita).where(Cita.cliente_id == cliente.id).order_by(Cita.inicio)
+        return sesion.exec(consulta).all()
+    
+    
+@app.patch("/clientes/{telefono}/citas/{id_cita}/cancelar")
+def cancelar_cita_de_cliente(telefono: str, id_cita: int):
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
+
+        if cita is None or cliente is None or cita.cliente_id != cliente.id:
+            raise HTTPException(status_code=404, detail="No tienes ninguna cita con ese número")
+        if cita.estado not in ("pendiente", "confirmada"):
+            raise HTTPException(status_code=409, detail=f"Esa cita ya está {cita.estado}")
+
+        cita.estado = "cancelada"
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
+        return cita
