@@ -16,6 +16,8 @@ def dentro_de_horario(inicio: datetime, fin: datetime) -> bool:
         return False  # no puede pasar de un día a otro
     if inicio.weekday() not in DIAS_LABORABLES:
         return False  # fin de semana
+    if inicio < datetime.now():
+        return False  # no se puede reservar en el pasado
 
     # Tiene que caber entera en la mañana O entera en la tarde
     for apertura, cierre in TRAMOS:
@@ -45,6 +47,8 @@ def huecos_libres(sesion: Session, dia: date, duracion_horas: int) -> list[datet
         inicio += timedelta(hours=1)            # probamos la hora siguiente
 
     return huecos
+
+
 
 if __name__ == "__main__":
     # Pruebas rápidas (el 14/12/2026 es lunes)

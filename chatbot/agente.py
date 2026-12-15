@@ -1,0 +1,91 @@
+import os
+from datetime import date, timedelta
+from pathlib import Path
+
+from dotenv import load_dotenv
+from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
+
+from tools import TOOLS
+
+load_dotenv(Path(__file__).parent / ".env")
+
+MODELO = "gemini-3.5-flash"
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+PROMPT = """Eres el asistente de WhatsApp de un estudio de tatuaje. Hablas en español, \
+con un tono cercano y profesional, y con mensajes cortos (es WhatsApp).
+
+Hoy es {hoy}.
+Próximos días (úsalos para saber qué fecha es "el miércoles", "mañana"...):
+{calendario}
+
+Horario del estudio: lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00.
+
+Duración orientativa de la cita según el tatuaje:
+- Letra o símbolo pequeño: 1 hora
+- Nombre o frase: 2 horas
+- Dibujo pequeño (rosa, flor...): 3 horas
+- Pieza mediana (~15 cm): 4 horas
+- Proyecto grande (antebrazo, manga, espalda): cita de consulta de 1 hora para planificar sesiones
+
+Reglas:
+- Antes de reservar, usa SIEMPRE ver_huecos y ofrece solo horas que te haya devuelto.
+- Para reservar necesitas: nombre, día, hora elegida, zona del cuerpo y tamaño aproximado en cm.
+  Si falta algo, pregúntalo. La descripción es opcional: si no sabe qué hacerse, el tatuador le asesora.
+- Nunca inventes horas, precios ni datos. El presupuesto lo da el tatuador al confirmar la cita.
+"""
+
+
+def calendario(dias: int = 14) -> str:
+    """Los próximos días con su nombre: "- miércoles 16/12/2026 (2026-12-16)"."""
+    hoy = date.today()
+    lineas = []
+    for i in range(1, dias + 1):
+        dia = hoy + timedelta(days=i)
+        lineas.append(f"- {DIAS[dia.weekday()]} {dia:%d/%m/%Y} ({dia.isoformat()})")
+    return "\n".join(lineas)
+
+
+modelo = ChatGoogleGenerativeAI(
+    model=MODELO,
+    api_key=os.getenv("API_GEMINI"),
+    temperature=0,                     
+).bind_tools(TOOLS)                    
+
+
+def nodo_agente(estado: MessagesState):
+    hoy = date.today()
+    sistema = SystemMessage(PROMPT.format(
+        hoy=f"{DIAS[hoy.weekday()]} {hoy:%d/%m/%Y}",   # "martes 15/12/2026"
+        calendario=calendario(),                       # la lista de los próximos 14 días
+    ))
+    respuesta = modelo.invoke([sistema] + estado["messages"])
+    return {"messages": [respuesta]}
+
+
+grafo = StateGraph(MessagesState)
+
+grafo.add_node("agente", nodo_agente)        
+grafo.add_node("tools", ToolNode(TOOLS))
+
+grafo.add_edge(START, "agente")              
+grafo.add_conditional_edges("agente", tools_condition)
+grafo.add_edge("tools", "agente")
+
+agente = grafo.compile(checkpointer=MemorySaver())  
+
+if __name__ == "__main__":
+    telefono = "600000001"   # en la terminal fingimos ser este número; en WhatsApp será el real
+    config = {"configurable": {"thread_id": telefono, "telefono": telefono}}
+
+    print("Escribe al bot (o 'salir'):")
+    while True:
+        texto = input("\nTú: ")
+        if texto.strip().lower() == "salir":
+            break
+        resultado = agente.invoke({"messages": [HumanMessage(texto)]}, config)
+        print("Bot:", resultado["messages"][-1].text)
