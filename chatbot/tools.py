@@ -1,5 +1,10 @@
-from datetime import datetime, timedelta
+import os
 
+from datetime import datetime, timedelta
+from dotenv import load_dotenv
+
+from langchain_chroma import Chroma
+from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 
@@ -80,4 +85,37 @@ def cancelar_cita(id_cita: int, config: RunnableConfig) -> str:
         return f"No se ha podido cancelar: {e}"
     return f"Cita {id_cita} cancelada."
 
-TOOLS = [ver_huecos, reservar_cita, ver_mis_citas, cancelar_cita]
+
+
+load_dotenv()
+
+embeddings = GoogleGenerativeAIEmbeddings(   # el MISMO modelo que al indexar
+    model="gemini-embedding-001",
+    google_api_key=os.getenv("API_GEMINI"),
+)
+
+base_vectorial = Chroma(          # abrimos la base que creó indexar.py
+    collection_name="estudio",
+    embedding_function=embeddings,
+    persist_directory="./chroma_db",
+)
+
+
+@tool
+def buscar_info_estudio(pregunta:str)->str:
+    """Busca información del estudio: cuidados del tatuaje, señal, cancelaciones,
+    edad mínima, preparación, retoques, higiene, formas de pago, precios...
+    Úsala SIEMPRE que el cliente pregunte algo del estudio que no sea reservar o ver huecos."""
+    trozos = base_vectorial.similarity_search(pregunta, k=3)   # los 3 trozos más parecidos
+    
+    if not trozos:
+        return "No hay información sobre eso."
+
+    resultado = []
+    for trozo in trozos:
+        resultado.append(f"[{trozo.metadata['seccion']}]\n{trozo.page_content}")
+    
+    return "\n\n".join(resultado)
+
+    
+TOOLS = [ver_huecos, reservar_cita, ver_mis_citas, cancelar_cita, buscar_info_estudio]
