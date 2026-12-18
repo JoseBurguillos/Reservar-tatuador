@@ -21,8 +21,7 @@ export class Panel {
   presupuestos: Record<number, number | null> = {}; // el presupuesto que escribe el tatuador en cada cita
 
   async confirmar(cita: Cita) {
-    const presupuesto = this.presupuestos[cita.id];
-    if (!presupuesto) return;
+    const presupuesto = this.presupuestos[cita.id] ?? 0; // vacío → 0 € (consultas gratis)
     await this.ejecutar(() => this.citasService.confirmar(cita.id, presupuesto));
   }
 
