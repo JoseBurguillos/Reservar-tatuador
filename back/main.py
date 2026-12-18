@@ -74,18 +74,24 @@ def crear_cita(datos: CitaNueva):
         return cita
     
 @app.patch("/citas/{id_cita}/cancelar")
-def cancelar_cita(id_cita: int):
+def cancelar_cita(id_cita: int,tareas: BackgroundTasks):
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)          # busca la cita por su id
         if cita is None:
             raise HTTPException(status_code=404, detail="No existe esa cita")
+        if cita.estado == "cancelada":            # ya cancelada → no avisamos dos veces
+            raise HTTPException(status_code=409, detail="Esa cita ya está cancelada")
 
         cita.estado = "cancelada"                 # cambiamos solo el estado
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
+
+        cliente = sesion.get(Cliente, cita.cliente_id)        # el dueño de la cita
+        mensaje = f"Hola {cliente.nombre}, sentimos decirte que tu cita del {cita.inicio:%d/%m a las %H:%M} ha sido cancelada. Escríbenos si quieres buscar otro hueco 🙏"
+        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)   # lo cancela el tatuador → avisamos al cliente
         return cita
-    
+
 @app.get("/huecos")
 def ver_huecos(fecha: date, duracion_horas: int = 1):
     with Session(engine) as sesion:
@@ -154,7 +160,7 @@ def citas_de_cliente(telefono: str):
     
     
 @app.patch("/clientes/{telefono}/citas/{id_cita}/cancelar")
-def cancelar_cita_de_cliente(telefono: str, id_cita: int,tareas: BackgroundTasks):
+def cancelar_cita_de_cliente(telefono: str, id_cita: int):
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
@@ -168,11 +174,7 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int,tareas: BackgroundTasks
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
-        
-        cliente = sesion.get(Cliente, cita.cliente_id)
-        mensaje = f"Hola {cliente.nombre}, sentimos decirte que tu cita del {cita.inicio:%d/%m a las %H:%M} ha sido cancelada. Escríbenos si quieres buscar otro hueco 🙏"
-        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)
-        return cita
+        return cita                                # lo cancela el propio cliente → el bot ya le contesta
     
     
 def avisar_cliente(telefono: str, mensaje: str):
