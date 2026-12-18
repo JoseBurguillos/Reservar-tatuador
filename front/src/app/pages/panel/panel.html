@@ -32,7 +32,7 @@
         <p class="hora">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
         <p>
           <strong>{{ cita.zona }}</strong> · {{ cita.tamano_cm }} cm
-          @if (cita.presupuesto) {
+          @if (cita.presupuesto != null) {
             · <strong>{{ cita.presupuesto }} €</strong>
           }
         </p>
@@ -49,7 +49,7 @@
               placeholder="Presupuesto €"
               [(ngModel)]="presupuestos[cita.id]"
             />
-            <button class="boton" (click)="confirmar(cita)" [disabled]="!presupuestos[cita.id]">Confirmar</button>
+            <button class="boton" (click)="confirmar(cita)">Confirmar</button>
             <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
           </div>
         } @else if (cita.estado === 'confirmada') {

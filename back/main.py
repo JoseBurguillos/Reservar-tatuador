@@ -1,4 +1,9 @@
-from fastapi import FastAPI, HTTPException, UploadFile
+import os
+import requests
+from dotenv import load_dotenv
+
+
+from fastapi import BackgroundTasks, FastAPI, HTTPException, UploadFile
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
 from datetime import date
 from pathlib import Path
@@ -11,6 +16,10 @@ from modelos import Cita, CitaNueva, Cliente
 from reglas import dentro_de_horario, hay_solape, huecos_libres
 
 app = FastAPI()
+
+load_dotenv()
+CLAVE_NOTIFICAR = os.getenv("CLAVE_NOTIFICAR")
+URL_BOT = "http://127.0.0.1:8001/notificar"
 
 # CORS: permite que la web de Angular (localhost:4200) llame a esta API
 app.add_middleware(
@@ -110,7 +119,7 @@ def subir_imagen(id_cita: int, archivo: UploadFile):
 
 
 @app.patch("/citas/{id_cita}/confirmar")
-def confirmar_cita(id_cita: int, presupuesto: float):
+def confirmar_cita(id_cita: int, tareas: BackgroundTasks, presupuesto: float = 0):  # sin presupuesto → 0 € (consultas gratis)
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         if cita is None:
@@ -123,7 +132,16 @@ def confirmar_cita(id_cita: int, presupuesto: float):
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
+
+        cliente = sesion.get(Cliente, cita.cliente_id)        # buscamos al dueño de la cita
+        mensaje = f"¡Hola {cliente.nombre}! Tu cita del {cita.inicio:%d/%m a las %H:%M} está confirmada ✅"
+        if presupuesto > 0:
+            mensaje += f"\nPresupuesto: {presupuesto:g} €"
+        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)   # se envía después de responder al panel
+        
         return cita
+    
+    
     
 @app.get("/clientes/{telefono}/citas")
 def citas_de_cliente(telefono: str):
@@ -136,7 +154,7 @@ def citas_de_cliente(telefono: str):
     
     
 @app.patch("/clientes/{telefono}/citas/{id_cita}/cancelar")
-def cancelar_cita_de_cliente(telefono: str, id_cita: int):
+def cancelar_cita_de_cliente(telefono: str, id_cita: int,tareas: BackgroundTasks):
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
@@ -150,4 +168,17 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int):
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
+        
+        cliente = sesion.get(Cliente, cita.cliente_id)
+        mensaje = f"Hola {cliente.nombre}, sentimos decirte que tu cita del {cita.inicio:%d/%m a las %H:%M} ha sido cancelada. Escríbenos si quieres buscar otro hueco 🙏"
+        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)
         return cita
+    
+    
+def avisar_cliente(telefono: str, mensaje: str):
+    """Pide al bot que envíe un WhatsApp al cliente. Si el bot está apagado, no rompe nada."""
+    try:
+        requests.post(URL_BOT, headers={"X-Clave": CLAVE_NOTIFICAR},
+                      json={"telefono": telefono, "mensaje": mensaje}, timeout=10)
+    except requests.RequestException as e:
+        print("No se pudo avisar al bot:", e)    

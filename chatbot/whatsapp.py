@@ -5,30 +5,31 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-TOKEN = os.getenv("WHATSAPP_TOKEN")
-PHONE_ID = os.getenv("WHATSAPP_PHONE_ID")
-URL = f"https://graph.facebook.com/v25.0/{PHONE_ID}/messages" #Le decimos a meta que desde el numero ... Envia el mensaje
+CLAVE = os.getenv("VONAGE_API_KEY")
+SECRETO = os.getenv("VONAGE_API_SECRET")
+DESDE = os.getenv("VONAGE_WHATSAPP_FROM")                   # el número del sandbox: "14157386102"
+URL = "https://messages-sandbox.nexmo.com/v1/messages"       # la API de mensajes del sandbox de Vonage
+
 
 def enviar_mensaje(telefono: str, texto: str) -> None:
-    """Envía un mensaje de texto por WhatsApp. telefono: "34600111222" (sin + ni espacios)."""
+    """Envía un WhatsApp con Vonage. telefono: "34610369613" (sin + ni espacios)."""
     respuesta = requests.post(
         URL,
-        headers={"Authorization": f"Bearer {TOKEN}"},   # el token, como una contraseña
+        auth=(CLAVE, SECRETO),                               # usuario y contraseña de la API
         json={
-            "messaging_product": "whatsapp",
+            "from": DESDE,
             "to": telefono,
-            "type": "text",
-            "text": {"body": texto},
+            "channel": "whatsapp",
+            "message_type": "text",
+            "text": texto,
         },
         timeout=15,
     )
-    
+
     if respuesta.ok:
         print("Mensaje enviado a", telefono)
     else:
-        print("Error al enviar:", respuesta.text)   
-
-
+        print("Error al enviar:", respuesta.text)
 
 
 if __name__ == "__main__":
