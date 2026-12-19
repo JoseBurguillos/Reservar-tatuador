@@ -38,6 +38,20 @@
   color: var(--texto);
 }
 
+.salir {
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  font: inherit;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.salir:hover {
+  color: var(--acento);
+}
+
 .contenedor {
   max-width: 68rem;
   margin: 0 auto;

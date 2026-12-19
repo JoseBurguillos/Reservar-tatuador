@@ -1,0 +1,47 @@
+.acceso {
+  max-width: 400px;
+  margin: 3rem auto;
+}
+
+.etiqueta {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acento);
+}
+
+h1 {
+  font-family: var(--fuente-titulos);
+  margin: 0.3rem 0 1.5rem;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+}
+
+.error {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  color: var(--error);
+  border: 1px solid var(--error);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.cambiar {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--texto-suave);
+}
+
+.cambiar a {
+  color: var(--acento);
+}
+
+.ayuda {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}

@@ -1,0 +1,46 @@
+<header class="cabecera">
+  <div>
+    <p class="etiqueta">Hola, {{ auth.usuario()?.nombre }}</p>
+    <h1>Mis citas</h1>
+  </div>
+  <a routerLink="/reservar" class="boton">Nueva cita</a>
+</header>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+@if (citas.error()) {
+  <p class="error">No se han podido cargar tus citas. ¿Está arrancada la API?</p>
+}
+
+<div class="lista">
+  @for (cita of citas.value() ?? []; track cita.id) {
+    <article class="tarjeta cita" [class.apagada]="cita.estado === 'cancelada'">
+      <div>
+        <span class="estado" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
+        <h2>{{ cita.inicio | date: "EEEE d 'de' MMMM" }}</h2>
+        <p class="hora">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
+        <p>
+          <strong>{{ cita.zona }}</strong> · {{ cita.tamano_cm }} cm
+          @if (cita.presupuesto != null) {
+            · Presupuesto: <strong>{{ cita.presupuesto }} €</strong>
+          }
+        </p>
+        @if (cita.estado === 'pendiente') {
+          <p class="suave">El tatuador revisará tu idea y te confirmará el presupuesto por WhatsApp.</p>
+        }
+      </div>
+
+      @if (cita.estado === 'pendiente' || cita.estado === 'confirmada') {
+        <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+      }
+    </article>
+  } @empty {
+    @if (!citas.isLoading()) {
+      <section class="tarjeta vacio">
+        <p>Todavía no tienes citas.</p>
+        <a routerLink="/reservar" class="boton">Reservar la primera</a>
+      </section>
+    }
+  }
+</div>

@@ -1,0 +1,42 @@
+<section class="tarjeta acceso">
+  <p class="etiqueta">Nueva cuenta</p>
+  <h1>Crea tu cuenta</h1>
+
+  <form #formulario="ngForm" (ngSubmit)="registrar()">
+    <label>
+      Nombre
+      <input name="nombre" autocomplete="name" required minlength="2" [(ngModel)]="nombre" />
+    </label>
+    <label>
+      Teléfono
+      <input name="telefono" type="tel" autocomplete="tel" required minlength="9" [(ngModel)]="telefono" />
+      <span class="ayuda">El mismo de WhatsApp: así verás también las citas que pidas por el bot.</span>
+    </label>
+    <label>
+      Correo
+      <input type="email" name="email" autocomplete="email" required email [(ngModel)]="email" />
+    </label>
+    <label>
+      Contraseña
+      <input
+        type="password"
+        name="contrasena"
+        autocomplete="new-password"
+        required
+        minlength="6"
+        [(ngModel)]="contrasena"
+      />
+      <span class="ayuda">Mínimo 6 caracteres.</span>
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="boton" type="submit" [disabled]="formulario.invalid || enviando()">
+      {{ enviando() ? 'Creando cuenta...' : 'Crear cuenta' }}
+    </button>
+  </form>
+
+  <p class="cambiar">¿Ya tienes cuenta? <a routerLink="/login">Entra</a></p>
+</section>
