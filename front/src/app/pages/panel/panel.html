@@ -1,39 +1,39 @@
 <header class="cabecera">
   <h1>Panel del tatuador</h1>
-  <button class="boton boton-secundario" (click)="citas.reload()">Actualizar</button>
+  <button type="button" class="boton boton-secundario" (click)="citas.reload()">Actualizar citas</button>
 </header>
 
 @if (error()) {
-  <p class="error">{{ error() }}</p>
+  <p class="error" role="alert">{{ error() }}</p>
 }
 @if (citas.error()) {
-  <p class="error">No se ha podido conectar con la API. ¿Está arrancada?</p>
+  <p class="error" role="alert">No se han podido cargar las citas. Comprueba que la API está en marcha y pulsa Actualizar citas.</p>
 }
 
 <div class="lista">
   @for (cita of citas.value() ?? []; track cita.id) {
-    <article class="tarjeta cita" [class.apagada]="cita.estado === 'cancelada'">
+    <article class="cita" [class.apagada]="cita.estado === 'cancelada'">
       <!-- Foto del diseño -->
       @if (cita.imagen) {
-        <a [href]="citasService.urlImagen(cita.imagen)" target="_blank">
+        <a [href]="citasService.urlImagen(cita.imagen)" target="_blank" rel="noopener">
           <img [src]="citasService.urlImagen(cita.imagen)" alt="Diseño de la cita {{ cita.id }}" />
         </a>
       } @else {
-        <div class="sin-foto">Sin diseño<br />(asesorar)</div>
+        <div class="sin-foto">Sin diseño:<br />asesorar</div>
       }
 
       <!-- Datos -->
       <div class="datos">
         <div class="arriba">
-          <span class="estado" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
-          <span class="suave">Cita #{{ cita.id }} · Cliente #{{ cita.cliente_id }}</span>
+          <span class="estado mono" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
+          <span class="mono suave">Cita {{ cita.id }}, cliente {{ cita.cliente_id }}</span>
         </div>
         <h2>{{ cita.inicio | date: "EEEE d 'de' MMMM" }}</h2>
-        <p class="hora">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
+        <p class="hora mono">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
         <p>
-          <strong>{{ cita.zona }}</strong> · {{ cita.tamano_cm }} cm
+          {{ cita.zona }}, <span class="mono">{{ cita.tamano_cm }} cm</span>
           @if (cita.presupuesto != null) {
-            · <strong>{{ cita.presupuesto }} €</strong>
+            <span class="mono precio">{{ cita.presupuesto }} €</span>
           }
         </p>
         @if (cita.descripcion) {
@@ -46,15 +46,16 @@
             <input
               type="number"
               min="0"
+              aria-label="Presupuesto en euros"
               placeholder="Presupuesto €"
               [(ngModel)]="presupuestos[cita.id]"
             />
-            <button class="boton" (click)="confirmar(cita)">Confirmar</button>
-            <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+            <button type="button" class="boton" (click)="confirmar(cita)">Confirmar cita</button>
+            <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
           </div>
         } @else if (cita.estado === 'confirmada') {
           <div class="acciones">
-            <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+            <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
           </div>
         }
       </div>

@@ -1,5 +1,4 @@
-<section class="tarjeta acceso">
-  <p class="etiqueta">Tu cuenta</p>
+<section class="acceso">
   <h1>Entrar</h1>
 
   <form #formulario="ngForm" (ngSubmit)="entrar()">
@@ -19,11 +18,11 @@
     </label>
 
     @if (error()) {
-      <p class="error">{{ error() }}</p>
+      <p class="error" role="alert">{{ error() }}</p>
     }
 
     <button class="boton" type="submit" [disabled]="formulario.invalid || entrando()">
-      {{ entrando() ? 'Entrando...' : 'Entrar' }}
+      {{ entrando() ? 'Entrando…' : 'Entrar' }}
     </button>
   </form>
 

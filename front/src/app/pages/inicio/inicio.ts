@@ -1,19 +1,33 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { Tatuar } from '../../tatuar';
+import { adorno, piezaHero, piezasFlash } from './flash';
+
 @Component({
   selector: 'app-inicio',
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet, Tatuar],
   templateUrl: './inicio.html',
   styleUrl: './inicio.css',
 })
 export class Inicio {
-  // Los pasos de "Cómo funciona"
-  pasos = [
-    { numero: '01', titulo: 'Elige día y hora', texto: 'Ves los huecos libres reales de la agenda, sin llamar ni esperar respuesta.' },
-    { numero: '02', titulo: 'Cuéntanos tu idea', texto: 'Zona, tamaño y, si la tienes, la foto del diseño. Si no sabes qué hacerte, te asesoramos.' },
-    { numero: '03', titulo: 'Recibe el presupuesto', texto: 'El tatuador revisa tu diseño y confirma la cita con un precio orientativo.' },
+  hero = piezaHero;
+  flash = piezasFlash;
+  adorno = adorno;
+
+  estilos = [
+    { nombre: 'Fine line', texto: 'Líneas de una sola aguja. Piezas pequeñas y delicadas que envejecen bien.' },
+    { nombre: 'Blackwork', texto: 'Negro sólido y contraste fuerte. Para piezas que se leen de lejos.' },
+    { nombre: 'Dotwork', texto: 'Sombras hechas punto a punto, sin degradados de máquina.' },
+    { nombre: 'Lettering', texto: 'Letra dibujada a mano para cada palabra, no fuentes de ordenador.' },
   ];
 
-  estilos = ['Blackwork', 'Fine line', 'Realismo', 'Lettering', 'Tradicional', 'Geométrico'];
+  // El proceso, en orden
+  pasos = [
+    { titulo: 'Cita', texto: 'Eliges un hueco libre en la agenda desde la web o por WhatsApp.' },
+    { titulo: 'Diseño', texto: 'Me cuentas la idea, la zona y el tamaño. Te confirmo la cita con presupuesto.' },
+    { titulo: 'Sesión', texto: 'Una persona cada vez, material desechable y sin prisas.' },
+    { titulo: 'Cuidado', texto: 'Te llevas por escrito cómo curarlo. Si algo no va bien, me escribes.' },
+  ];
 }

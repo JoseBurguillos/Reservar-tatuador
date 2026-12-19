@@ -1,43 +1,32 @@
 :host {
   display: block;
   max-width: 48rem;
-  padding: 3rem 0 4rem;
+  padding-bottom: var(--e-8);
 }
 
-h1 {
-  font-family: var(--fuente-titulos);
-  font-size: 2.6rem;
-  margin: 0 0 2rem;
+/* Cada paso: una línea fina arriba y su número */
+.paso {
+  padding: var(--e-6) 0 var(--e-7);
+  border-top: 1px solid var(--texto);
 }
 
 h2 {
-  font-size: 1.15rem;
-  margin: 0 0 1.25rem;
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: baseline;
+  gap: var(--e-3);
+  margin: 0 0 var(--e-5);
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
 }
 
 .numero {
-  display: inline-grid;
-  place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  border-radius: 50%;
-  background: var(--acento);
-  color: var(--fondo);
-  font-size: 0.9rem;
-}
-
-.tarjeta {
-  margin-bottom: 1.25rem;
+  color: var(--acento);
 }
 
 .fila {
   display: flex;
-  gap: 1rem;
   flex-wrap: wrap;
   align-items: flex-end;
+  gap: var(--e-4);
 }
 
 .fila label {
@@ -46,58 +35,68 @@ h2 {
 
 form {
   display: grid;
-  gap: 1rem;
+  gap: var(--e-5);
 }
 
+form .boton {
+  justify-self: start;
+}
+
+/* Los huecos libres, como casillas de una agenda */
 .huecos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: var(--e-2);
 }
 
 .hueco {
+  min-height: 2.875rem;
   background: transparent;
   color: var(--texto);
-  border: 1px solid var(--borde);
-  border-radius: 999px;
-  padding: 0.55rem 1.2rem;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--borde-fuerte);
+  border-radius: var(--radio);
+  font-size: 0.9375rem;
   cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition:
+    transform var(--dur-press) var(--ease-out),
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
 }
 
-.hueco:hover {
-  border-color: var(--acento);
+.hueco:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hueco:hover {
+    border-color: var(--texto);
+  }
 }
 
 .hueco.activo {
-  background: var(--acento);
-  border-color: var(--acento);
+  background: var(--texto);
+  border-color: var(--texto);
   color: var(--fondo);
 }
 
 .suave {
   color: var(--texto-suave);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .error {
-  color: var(--error);
-  border: 1px solid var(--error);
-  border-radius: var(--radio);
-  padding: 0.8rem 1rem;
-}
-
-.exito .etiqueta {
-  color: var(--acento);
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-size: 0.8rem;
-  margin: 0;
+  padding: var(--e-3) var(--e-4);
+  border-left: 1px solid var(--acento);
+  background: var(--superficie);
 }
 
 .exito p {
-  color: var(--texto-suave);
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--e-6);
+}
+
+@media (max-width: 30rem) {
+  form .boton {
+    justify-self: stretch;
+  }
 }

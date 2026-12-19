@@ -9,11 +9,11 @@ import { Registro } from './pages/registro/registro';
 import { Reservar } from './pages/reservar/reservar';
 
 export const routes: Routes = [
-  { path: '', component: Inicio, title: 'Estudio de tatuaje' },
-  { path: 'reservar', component: Reservar, title: 'Reservar cita' },
-  { path: 'login', component: Login, title: 'Entrar', canActivate: [soloSinSesion] },
-  { path: 'registro', component: Registro, title: 'Crear cuenta', canActivate: [soloSinSesion] },
-  { path: 'mis-citas', component: MisCitas, title: 'Mis citas', canActivate: [soloCliente] }, // 🔒 cliente
-  { path: 'panel', component: Panel, title: 'Panel del tatuador', canActivate: [soloTatuador] }, // 🔒 tatuador
+  { path: '', component: Inicio, title: 'Tinta. Estudio de tatuaje con cita previa' },
+  { path: 'reservar', component: Reservar, title: 'Reservar cita · Tinta.' },
+  { path: 'login', component: Login, title: 'Entrar · Tinta.', canActivate: [soloSinSesion] },
+  { path: 'registro', component: Registro, title: 'Crear cuenta · Tinta.', canActivate: [soloSinSesion] },
+  { path: 'mis-citas', component: MisCitas, title: 'Mis citas · Tinta.', canActivate: [soloCliente] }, // 🔒 cliente
+  { path: 'panel', component: Panel, title: 'Panel del tatuador · Tinta.', canActivate: [soloTatuador] }, // 🔒 tatuador
   { path: '**', redirectTo: '' }, // cualquier otra dirección → inicio
 ];

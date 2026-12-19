@@ -1,42 +1,126 @@
+<!-- DATOS FICTICIOS: el nombre del artista, la dirección y los textos del estudio son de ejemplo -->
+
+<!-- El adorno que se tatúa bajo cada título, una sola vez al aparecer -->
+<ng-template #adornoTitulo>
+  <svg class="adorno" tatuar="scroll" [tatuarDuracion]="600" viewBox="0 0 140 14" aria-hidden="true">
+    @for (d of adorno; track $index) {
+      <path data-trazo [attr.d]="d" />
+    }
+  </svg>
+</ng-template>
+
 <section class="hero">
-  <p class="etiqueta">Estudio de tatuaje · Cita previa</p>
-  <h1>Tu próxima pieza,<br /><em>sin esperas.</em></h1>
-  <p class="intro">
-    Reserva en un minuto desde la web o por WhatsApp. Mira los huecos libres,
-    sube tu diseño y recibe el presupuesto del tatuador.
-  </p>
-  <div class="acciones">
-    <a routerLink="/reservar" class="boton">Reservar cita</a>
-    <a href="#como-funciona" class="boton boton-secundario">Cómo funciona</a>
+  <div class="hero-texto">
+    <h1>Tatuajes de línea fina, con cita previa</h1>
+    <p class="intro">
+      Estudio privado en Malasaña. Mira los huecos libres, cuéntame tu idea y te confirmo la cita con
+      presupuesto.
+    </p>
+    <div class="acciones">
+      <a routerLink="/reservar" class="boton">Reservar cita</a>
+      <a href="#flash" class="boton boton-secundario">Ver el flash</a>
+    </div>
+    <p class="mono dato">Lunes a viernes, de 9 a 14 y de 17 a 20</p>
+  </div>
+
+  <svg class="hero-pieza" tatuar="carga" [tatuarDuracion]="1600" viewBox="0 0 240 320" role="img"
+    aria-label="Dibujo de línea fina: una daga atravesando una flor">
+    @for (d of hero.trazos; track $index) {
+      <path data-trazo [attr.d]="d" />
+    }
+    <g data-tras>
+      @for (p of hero.puntos; track $index) {
+        <circle class="punto" [attr.cx]="p[0]" [attr.cy]="p[1]" r="1.1" />
+      }
+    </g>
+  </svg>
+</section>
+
+<section class="seccion estilos">
+  <div class="seccion-cabecera">
+    <h2>Estilos</h2>
+    <ng-container [ngTemplateOutlet]="adornoTitulo" />
+  </div>
+  <ul class="lista-estilos">
+    @for (estilo of estilos; track estilo.nombre) {
+      <li>
+        <span class="estilo-nombre">{{ estilo.nombre }}</span>
+        <p>{{ estilo.texto }}</p>
+      </li>
+    }
+  </ul>
+</section>
+
+<section id="flash" class="seccion">
+  <div class="seccion-cabecera">
+    <h2>Flash disponible</h2>
+    <ng-container [ngTemplateOutlet]="adornoTitulo" />
+    <p class="entradilla">Diseños listos para tatuar, cada uno una sola vez. Pide el tuyo por su número.</p>
+  </div>
+
+  <ul class="hoja">
+    @for (pieza of flash; track pieza.numero) {
+      <li>
+        <a class="flash" routerLink="/reservar" [attr.aria-label]="'Reservar el diseño Nº ' + pieza.numero + ', ' + pieza.nombre">
+          <span class="marco" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="mono numero">Nº {{ pieza.numero }}</span>
+          <svg class="pieza" viewBox="0 0 120 120" aria-hidden="true">
+            <path class="tinte" [attr.d]="pieza.tinte" />
+            @for (d of pieza.trazos; track $index) {
+              <path [attr.d]="d" />
+            }
+            @for (p of pieza.puntos; track $index) {
+              <circle class="punto" [attr.cx]="p[0]" [attr.cy]="p[1]" r="0.9" />
+            }
+          </svg>
+          <span class="flash-pie">
+            <span>{{ pieza.nombre }}</span>
+            <span class="mono">{{ pieza.medida }}</span>
+          </span>
+        </a>
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="seccion artista">
+  <div class="seccion-cabecera">
+    <h2>El estudio</h2>
+    <ng-container [ngTemplateOutlet]="adornoTitulo" />
+  </div>
+  <div class="artista-cuerpo">
+    <p class="cita">Una sola persona tatuando, una cita cada vez.</p>
+    <div class="artista-texto">
+      <p>
+        Soy Álex Ferrer y tatúo desde 2014. Trabajo sobre todo línea fina y dotwork: piezas pequeñas, limpias, pensadas
+        para que se sigan leyendo dentro de veinte años.
+      </p>
+      <p>
+        El estudio es privado. No hay sala de espera ni música alta: entras a tu hora, hablamos del diseño y lo
+        tatuamos con calma.
+      </p>
+    </div>
   </div>
 </section>
 
-<section class="estilos">
-  @for (estilo of estilos; track estilo) {
-    <span>{{ estilo }}</span>
-  }
-</section>
-
-<section id="como-funciona" class="pasos">
-  <h2>Cómo funciona</h2>
-  <div class="rejilla">
-    @for (paso of pasos; track paso.numero) {
-      <article class="tarjeta">
-        <span class="numero">{{ paso.numero }}</span>
+<section class="seccion">
+  <div class="seccion-cabecera">
+    <h2>Cómo es el proceso</h2>
+    <ng-container [ngTemplateOutlet]="adornoTitulo" />
+  </div>
+  <ol class="proceso">
+    @for (paso of pasos; track paso.titulo) {
+      <li>
+        <span class="mono paso-numero">{{ $index + 1 }}</span>
         <h3>{{ paso.titulo }}</h3>
         <p>{{ paso.texto }}</p>
-      </article>
+      </li>
     }
-  </div>
+  </ol>
 </section>
 
-<section class="horario tarjeta">
-  <div>
-    <h2>Horario</h2>
-    <p>Lunes a viernes</p>
-  </div>
-  <div class="tramos">
-    <span>09:00 – 14:00</span>
-    <span>17:00 – 20:00</span>
-  </div>
+<section class="seccion reserva">
+  <h2>¿Tienes una idea? Cuéntamela.</h2>
+  <p>Elige día y hora en la agenda. También puedes reservar por WhatsApp: el asistente te enseña los huecos libres.</p>
+  <a routerLink="/reservar" class="boton">Reservar cita</a>
 </section>
