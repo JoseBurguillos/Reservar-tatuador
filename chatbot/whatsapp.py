@@ -31,6 +31,12 @@ def enviar_mensaje(telefono: str, texto: str) -> None:
     else:
         print("Error al enviar:", respuesta.text)
 
+def descargar_foto(url):
+    respuesta = requests.get(url, auth=(CLAVE, SECRETO), timeout=15)
+    print("Descarga:", respuesta.status_code, respuesta.headers.get("Content-Type"), len(respuesta.content), "bytes")
+    if respuesta.ok:
+        return respuesta.content   # los bytes de la imagen
+    return None
 
 if __name__ == "__main__":
     enviar_mensaje("34610369613", "Hola, soy el bot del estudio de tatuaje")

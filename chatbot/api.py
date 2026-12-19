@@ -34,3 +34,8 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int) -> dict:
     """PATCH /clientes/600.../citas/7/cancelar → solo si la cita es suya."""
     r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/cancelar")
     return _comprobar(r)
+
+def subir_imagen(id_cita: int, foto: bytes) -> dict:
+    """POST /citas/{id}/imagen → la cita con su imagen."""
+    r = requests.post(f"{API}/citas/{id_cita}/imagen", files={"archivo": ("diseno.jpg", foto, "image/jpeg")})
+    return _comprobar(r)
