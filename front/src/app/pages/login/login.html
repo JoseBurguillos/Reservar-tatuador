@@ -1,0 +1,31 @@
+<section class="tarjeta acceso">
+  <p class="etiqueta">Tu cuenta</p>
+  <h1>Entrar</h1>
+
+  <form #formulario="ngForm" (ngSubmit)="entrar()">
+    <label>
+      Correo
+      <input type="email" name="email" autocomplete="email" required email [(ngModel)]="email" />
+    </label>
+    <label>
+      Contraseña
+      <input
+        type="password"
+        name="contrasena"
+        autocomplete="current-password"
+        required
+        [(ngModel)]="contrasena"
+      />
+    </label>
+
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <button class="boton" type="submit" [disabled]="formulario.invalid || entrando()">
+      {{ entrando() ? 'Entrando...' : 'Entrar' }}
+    </button>
+  </form>
+
+  <p class="cambiar">¿Primera vez? <a routerLink="/registro">Crea tu cuenta</a></p>
+</section>

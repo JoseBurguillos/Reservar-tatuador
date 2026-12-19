@@ -20,6 +20,11 @@ export class CitasService {
     return httpResource<Cita[]>(() => `${this.api}/citas`);
   }
 
+  // GET /mis-citas → las del cliente que ha iniciado sesión (la API saca el teléfono del token)
+  misCitas() {
+    return httpResource<Cita[]>(() => `${this.api}/mis-citas`);
+  }
+
   // GET /huecos?fecha=...&duracion_horas=...
   // Se vuelve a pedir SOLA cada vez que cambia la signal fecha o la signal duracion
   huecos(fecha: Signal<string>, duracion: Signal<number>) {
@@ -54,6 +59,11 @@ export class CitasService {
   // PATCH /citas/7/cancelar
   cancelar(idCita: number) {
     return firstValueFrom(this.http.patch<Cita>(`${this.api}/citas/${idCita}/cancelar`, null));
+  }
+
+  // PATCH /mis-citas/7/cancelar → el cliente cancela una cita SUYA
+  cancelarMia(idCita: number) {
+    return firstValueFrom(this.http.patch<Cita>(`${this.api}/mis-citas/${idCita}/cancelar`, null));
   }
 
   // Dirección completa de la foto: http://127.0.0.1:8000/imagenes/cita_7.jpg

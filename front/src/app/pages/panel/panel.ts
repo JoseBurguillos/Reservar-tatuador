@@ -1,8 +1,11 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
 import { Cita } from '../../models/cita';
+import { AuthService } from '../../services/auth.service';
 import { CitasService, mensajeDeError } from '../../services/citas.service';
 
 @Component({
@@ -19,6 +22,20 @@ export class Panel {
 
   error = signal('');
   presupuestos: Record<number, number | null> = {}; // el presupuesto que escribe el tatuador en cada cita
+
+  private auth = inject(AuthService);
+  private router = inject(Router);
+
+  constructor() {
+    // Si la API dice 401 (token caducado o falso) o 403 (no eres el tatuador) → fuera, al login
+    effect(() => {
+      const e = this.citas.error();
+      if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
+        this.auth.salir();
+        this.router.navigate(['/login']);
+      }
+    });
+  }
 
   async confirmar(cita: Cita) {
     const presupuesto = this.presupuestos[cita.id] ?? 0; // vacío → 0 € (consultas gratis)

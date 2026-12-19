@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { Cita } from '../../models/cita';
+import { AuthService } from '../../services/auth.service';
 import { CitasService, mensajeDeError } from '../../services/citas.service';
 
 @Component({
@@ -32,8 +33,10 @@ export class Reservar {
   });
 
   // Paso 3: datos del cliente y del tatuaje
-  nombre = '';
-  telefono = '';
+  // Si ha iniciado sesión, nombre y teléfono vienen ya rellenos (del token)
+  private usuario = inject(AuthService).usuario();
+  nombre = this.usuario?.nombre ?? '';
+  telefono = this.usuario?.telefono ?? '';
   zona = '';
   tamanoCm = 10;
   descripcion = '';

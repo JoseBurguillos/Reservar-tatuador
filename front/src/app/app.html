@@ -1,8 +1,21 @@
 <nav class="menu">
   <a routerLink="/" class="marca">Tinta<span>.</span></a>
   <div class="enlaces">
-    <a routerLink="/reservar" routerLinkActive="activo">Reservar</a>
-    <a routerLink="/panel" routerLinkActive="activo">Panel</a>
+    @if (auth.esTatuador()) {
+      <!-- Tatuador: solo su panel -->
+      <a routerLink="/panel" routerLinkActive="activo">Panel</a>
+    } @else {
+      <a routerLink="/reservar" routerLinkActive="activo">Reservar</a>
+      @if (auth.esCliente()) {
+        <a routerLink="/mis-citas" routerLinkActive="activo">Mis citas</a>
+      }
+    }
+
+    @if (auth.conectado()) {
+      <button class="salir" (click)="salir()">Salir</button>
+    } @else {
+      <a routerLink="/login" routerLinkActive="activo">Entrar</a>
+    }
   </div>
 </nav>
 

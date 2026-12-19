@@ -6,7 +6,8 @@ class Cliente(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     nombre: str
     telefono: str = Field(unique=True, index=True)  # así le reconoce el bot de WhatsApp
-    email: str | None = None
+    email: str | None = Field(default=None, unique=True, index=True)  # para entrar en la web
+    contrasena_hash: str | None = None  # None = solo ha reservado por WhatsApp, aún sin cuenta web
 
 
 class Cita(SQLModel, table=True):
@@ -31,5 +32,17 @@ class CitaNueva(SQLModel):
     descripcion: str | None = None
     zona: str
     tamano_cm: int
-    
-    
+
+
+class Registro(SQLModel):
+    """Lo que manda la página de registro."""
+    nombre: str = Field(min_length=2)
+    telefono: str = Field(min_length=9)
+    email: str = Field(regex=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")  # algo@algo.algo
+    contrasena: str = Field(min_length=6)
+
+
+class Login(SQLModel):
+    email: str
+    contrasena: str
+
