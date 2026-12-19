@@ -1,29 +1,29 @@
 <header class="cabecera">
   <div>
-    <p class="etiqueta">Hola, {{ auth.usuario()?.nombre }}</p>
     <h1>Mis citas</h1>
+    <p class="suave">Hola, {{ auth.usuario()?.nombre }}. Aquí ves el estado de cada cita.</p>
   </div>
   <a routerLink="/reservar" class="boton">Nueva cita</a>
 </header>
 
 @if (error()) {
-  <p class="error">{{ error() }}</p>
+  <p class="error" role="alert">{{ error() }}</p>
 }
 @if (citas.error()) {
-  <p class="error">No se han podido cargar tus citas. ¿Está arrancada la API?</p>
+  <p class="error" role="alert">No se han podido cargar tus citas. Recarga la página en un momento.</p>
 }
 
 <div class="lista">
   @for (cita of citas.value() ?? []; track cita.id) {
-    <article class="tarjeta cita" [class.apagada]="cita.estado === 'cancelada'">
+    <article class="cita" [class.apagada]="cita.estado === 'cancelada'">
       <div>
-        <span class="estado" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
+        <span class="estado mono" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
         <h2>{{ cita.inicio | date: "EEEE d 'de' MMMM" }}</h2>
-        <p class="hora">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
+        <p class="hora mono">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
         <p>
-          <strong>{{ cita.zona }}</strong> · {{ cita.tamano_cm }} cm
+          {{ cita.zona }}, <span class="mono">{{ cita.tamano_cm }} cm</span>
           @if (cita.presupuesto != null) {
-            · Presupuesto: <strong>{{ cita.presupuesto }} €</strong>
+            <br />Presupuesto: <span class="mono precio">{{ cita.presupuesto }} €</span>
           }
         </p>
         @if (cita.estado === 'pendiente') {
@@ -32,12 +32,12 @@
       </div>
 
       @if (cita.estado === 'pendiente' || cita.estado === 'confirmada') {
-        <button class="boton boton-peligro" (click)="cancelar(cita)">Cancelar</button>
+        <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
       }
     </article>
   } @empty {
     @if (!citas.isLoading()) {
-      <section class="tarjeta vacio">
+      <section class="vacio">
         <p>Todavía no tienes citas.</p>
         <a routerLink="/reservar" class="boton">Reservar la primera</a>
       </section>

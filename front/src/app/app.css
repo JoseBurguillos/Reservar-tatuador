@@ -1,3 +1,21 @@
+/* Enlace para saltar el menú con teclado: aparece solo al enfocarlo */
+.saltar {
+  position: absolute;
+  top: var(--e-2);
+  left: var(--e-2);
+  z-index: 20;
+  padding: var(--e-2) var(--e-4);
+  background: var(--texto);
+  color: var(--fondo);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.saltar:focus-visible {
+  transform: none;
+}
+
+/* ─── Menú ───────────────────────────────────────────────────────────────── */
 .menu {
   position: sticky;
   top: 0;
@@ -5,15 +23,29 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.1rem clamp(1.25rem, 5vw, 3rem);
-  background: rgb(14 13 12 / 0.85);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--borde);
+  gap: var(--e-4);
+  max-width: calc(var(--ancho) + 2 * var(--margen));
+  margin: 0 auto;
+  padding: var(--e-3) var(--margen);
+  background: var(--fondo);
+}
+
+/* Línea fina bajo el menú, de borde a borde */
+.menu::after {
+  content: '';
+  position: absolute;
+  right: var(--margen);
+  bottom: 0;
+  left: var(--margen);
+  height: 1px;
+  background: var(--borde);
 }
 
 .marca {
+  margin: 0;
   font-family: var(--fuente-titulos);
-  font-size: 1.6rem;
+  font-size: 1.75rem;
+  line-height: 1;
   color: var(--texto);
   text-decoration: none;
 }
@@ -24,36 +56,89 @@
 
 .enlaces {
   display: flex;
-  gap: 1.75rem;
+  align-items: center;
+  gap: clamp(var(--e-2), 3vw, var(--e-6));
 }
 
-.enlaces a {
+.enlaces a,
+.salir {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--e-1);
   color: var(--texto-suave);
-  text-decoration: none;
-  transition: color 0.15s;
-}
-
-.enlaces a:hover,
-.enlaces a.activo {
-  color: var(--texto);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.35em;
+  transition:
+    color var(--dur-ui) ease,
+    text-decoration-color var(--dur-ui) ease;
 }
 
 .salir {
-  padding: 0;
   background: none;
   border: none;
-  color: var(--texto-suave);
-  font: inherit;
   cursor: pointer;
-  transition: color 0.15s;
 }
 
-.salir:hover {
-  color: var(--acento);
+.enlaces a.activo {
+  color: var(--texto);
+  text-decoration-color: var(--acento);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .enlaces a:hover,
+  .salir:hover {
+    color: var(--texto);
+    text-decoration-color: currentColor;
+  }
+}
+
+/* ─── Contenido ──────────────────────────────────────────────────────────── */
 .contenedor {
-  max-width: 68rem;
+  max-width: calc(var(--ancho) + 2 * var(--margen));
   margin: 0 auto;
-  padding: 0 clamp(1.25rem, 5vw, 3rem);
+  padding: 0 var(--margen);
+}
+
+main.contenedor {
+  min-height: 70vh;
+}
+
+/* ─── Pie ────────────────────────────────────────────────────────────────── */
+.pie {
+  margin-top: var(--e-10);
+  padding: var(--e-8) 0 var(--e-7);
+  border-top: 1px solid var(--borde);
+  font-size: 0.9375rem;
+}
+
+.pie-rejilla {
+  display: grid;
+  gap: var(--e-6);
+}
+
+.pie-titulo {
+  margin-bottom: var(--e-2);
+  color: var(--texto-suave);
+}
+
+.pie a {
+  display: inline-block;
+  padding: var(--e-1) 0;
+  text-decoration-color: var(--borde-fuerte);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pie a:hover {
+    text-decoration-color: var(--acento);
+  }
+}
+
+@media (min-width: 48rem) {
+  .pie-rejilla {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
 }

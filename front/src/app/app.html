@@ -1,6 +1,8 @@
-<nav class="menu">
-  <a routerLink="/" class="marca">Tinta<span>.</span></a>
-  <div class="enlaces">
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="menu">
+  <a routerLink="/" class="marca" aria-label="Tinta, inicio">Tinta<span>.</span></a>
+  <nav class="enlaces" aria-label="Principal">
     @if (auth.esTatuador()) {
       <!-- Tatuador: solo su panel -->
       <a routerLink="/panel" routerLinkActive="activo">Panel</a>
@@ -12,13 +14,36 @@
     }
 
     @if (auth.conectado()) {
-      <button class="salir" (click)="salir()">Salir</button>
+      <button type="button" class="salir" (click)="salir()">Salir</button>
     } @else {
       <a routerLink="/login" routerLinkActive="activo">Entrar</a>
     }
-  </div>
-</nav>
+  </nav>
+</header>
 
-<main class="contenedor">
+<main id="contenido" class="contenedor">
   <router-outlet />
 </main>
+
+<!-- DATOS FICTICIOS: cambia la dirección y las redes por las reales del estudio -->
+<footer class="pie">
+  <div class="contenedor pie-rejilla">
+    <p class="marca">Tinta<span>.</span></p>
+    <div>
+      <p class="mono pie-titulo">Estudio</p>
+      <p>Calle del Pez, Malasaña</p>
+      <p>Madrid</p>
+    </div>
+    <div>
+      <p class="mono pie-titulo">Horario</p>
+      <p>Lunes a viernes</p>
+      <p class="mono">09:00–14:00</p>
+      <p class="mono">17:00–20:00</p>
+    </div>
+    <div>
+      <p class="mono pie-titulo">Redes</p>
+      <p><a href="https://www.instagram.com/" rel="noopener">Instagram</a></p>
+      <p><a routerLink="/reservar">Reservar cita</a></p>
+    </div>
+  </div>
+</footer>

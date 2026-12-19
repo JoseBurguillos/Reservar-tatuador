@@ -1,8 +1,7 @@
 @if (citaCreada(); as cita) {
   <!-- ✅ Reserva hecha -->
-  <section class="tarjeta exito">
-    <p class="etiqueta">Solicitud enviada</p>
-    <h1>¡Listo, {{ nombre }}!</h1>
+  <section class="cabecera-pagina exito" aria-live="polite">
+    <h1>Solicitud enviada, {{ nombre }}</h1>
     <p>
       Tu cita del <strong>{{ cita.inicio | date: "EEEE d 'de' MMMM, HH:mm" }}</strong> está
       <strong>pendiente</strong>. El tatuador revisará tu idea y te confirmará el presupuesto.
@@ -10,11 +9,14 @@
     <a routerLink="/" class="boton boton-secundario">Volver al inicio</a>
   </section>
 } @else {
-  <h1>Reservar cita</h1>
+  <header class="cabecera-pagina">
+    <h1>Reservar cita</h1>
+    <p>Tres pasos: el día, la hora y tu idea. Te confirmo la cita con presupuesto por WhatsApp.</p>
+  </header>
 
   <!-- Paso 1: día y duración -->
-  <section class="tarjeta">
-    <h2><span class="numero">1</span> ¿Qué día y cuánto dura?</h2>
+  <section class="paso">
+    <h2><span class="mono numero">1</span> ¿Qué día y cuánto dura?</h2>
     <div class="fila">
       <label>
         Día
@@ -34,17 +36,19 @@
 
   <!-- Paso 2: hora -->
   @if (fecha()) {
-    <section class="tarjeta">
-      <h2><span class="numero">2</span> Elige la hora</h2>
+    <section class="paso">
+      <h2><span class="mono numero">2</span> Elige la hora</h2>
       @if (huecos.isLoading()) {
-        <p class="suave">Buscando huecos...</p>
+        <p class="suave" aria-live="polite">Buscando huecos…</p>
       } @else if (huecos.error()) {
-        <p class="error">No se ha podido conectar con la API. ¿Está arrancada?</p>
+        <p class="error">No se han podido cargar los huecos. Revisa tu conexión y vuelve a elegir el día.</p>
       } @else if (huecos.value()?.length) {
         <div class="huecos">
           @for (hueco of huecos.value(); track hueco) {
             <button
-              class="hueco"
+              type="button"
+              class="hueco mono"
+              [attr.aria-pressed]="hueco === horaElegida()"
               [class.activo]="hueco === horaElegida()"
               (click)="horaElegida.set(hueco)"
             >
@@ -60,15 +64,15 @@
 
   <!-- Paso 3: datos -->
   @if (horaElegida()) {
-    <section class="tarjeta">
-      <h2><span class="numero">3</span> Tu idea y tus datos</h2>
+    <section class="paso">
+      <h2><span class="mono numero">3</span> Tu idea y tus datos</h2>
       <form #formulario="ngForm" (ngSubmit)="reservar()">
         <div class="fila">
           <label>Nombre <input name="nombre" [(ngModel)]="nombre" required /></label>
           <label>Teléfono <input name="telefono" type="tel" [(ngModel)]="telefono" required /></label>
         </div>
         <div class="fila">
-          <label>Zona del cuerpo <input name="zona" [(ngModel)]="zona" placeholder="Antebrazo, espalda..." required /></label>
+          <label>Zona del cuerpo <input name="zona" [(ngModel)]="zona" placeholder="Antebrazo, espalda…" required /></label>
           <label>Tamaño (cm) <input name="tamano" type="number" min="1" [(ngModel)]="tamanoCm" required /></label>
         </div>
         <label>
@@ -76,18 +80,18 @@
           <textarea name="descripcion" rows="3" [(ngModel)]="descripcion"></textarea>
         </label>
         <label>
-          Foto del diseño <span class="suave">(opcional · JPG, PNG o WEBP, máx. 5 MB)</span>
+          Foto del diseño <span class="suave">(opcional: JPG, PNG o WEBP, hasta 5 MB)</span>
           <input type="file" accept=".jpg,.jpeg,.png,.webp" (change)="alElegirImagen($event)" />
         </label>
 
         <button class="boton" type="submit" [disabled]="formulario.invalid || enviando()">
-          {{ enviando() ? 'Enviando...' : 'Reservar a las ' + (horaElegida() | date: 'HH:mm') }}
+          {{ enviando() ? 'Enviando…' : 'Reservar a las ' + (horaElegida() | date: 'HH:mm') }}
         </button>
       </form>
     </section>
   }
 
   @if (error()) {
-    <p class="error">{{ error() }}</p>
+    <p class="error" role="alert">{{ error() }}</p>
   }
 }
