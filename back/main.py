@@ -1,4 +1,5 @@
 import os
+import secrets
 import requests
 from dotenv import load_dotenv
 
@@ -126,12 +127,16 @@ def subir_imagen(id_cita: int, archivo: UploadFile):
         if extension not in EXTENSIONES_PERMITIDAS:
             raise HTTPException(status_code=400, detail="Solo se admiten imágenes JPG, PNG o WEBP")
         
-        nombre = f"cita_{id_cita}{extension}" # "cita_7.jpg"
+        # Nombre al azar e imposible de adivinar: con "cita_7.jpg" cualquiera podía ir probando 1, 2, 3...
+        nombre = f"{secrets.token_urlsafe(16)}{extension}"     # "kX9f2Lq8vT0aZp3mW1yB_g.jpg"
 
         contenido = archivo.file.read()                       # leemos los bytes
         if len(contenido) > TAMANO_MAXIMO:                    # len() = cuántos bytes pesa
             raise HTTPException(status_code=413, detail="La imagen no puede pasar de 5 MB")
         (CARPETA_IMAGENES / nombre).write_bytes(contenido)    # guardamos lo leído
+
+        if cita.imagen:                                       # si ya tenía foto, borramos la vieja
+            (CARPETA_IMAGENES / Path(cita.imagen).name).unlink(missing_ok=True)
 
         cita.imagen = f"imagenes/{nombre}"              # en la BD, solo la ruta
         sesion.add(cita)
