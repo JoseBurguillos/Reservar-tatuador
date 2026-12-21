@@ -51,6 +51,14 @@ def reservar_cita(nombre: str, fecha: str, hora: str, duracion_horas: int,
         })
     except api.ErrorAPI as e:
         return f"No se ha podido reservar: {e}"
+        # Si el cliente mandó una foto por WhatsApp, la subimos a su cita (lo decide Python, no la IA)
+    foto = api.fotos_pendientes.pop(telefono, None)
+    if foto:
+        try:
+            api.subir_imagen(cita["id"], foto)
+        except api.ErrorAPI as e:
+            print("No se pudo subir la foto:", e)
+
     return f"Cita reservada (id {cita['id']}), estado pendiente de confirmar por el tatuador."
 
 

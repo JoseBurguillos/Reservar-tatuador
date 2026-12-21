@@ -2,6 +2,14 @@ import requests
 
 API = "http://127.0.0.1:8000"
 
+# Fotos que han llegado por WhatsApp y aún no tienen cita: {telefono: bytes}
+fotos_pendientes = {}
+
+
+class ErrorAPI(Exception):
+    """Error que devuelve nuestra API (cita ocupada, fuera de horario…)."""
+
+
 def _comprobar(respuesta: requests.Response):
     """Si la API responde con error, lanza ErrorAPI con el "detail" que manda FastAPI."""
     if not respuesta.ok:
@@ -9,7 +17,7 @@ def _comprobar(respuesta: requests.Response):
             detalle = respuesta.json()["detail"]
         except Exception:
             detalle = f"Error {respuesta.status_code}"
-        raise detalle
+        raise ErrorAPI(detalle)
     return respuesta.json()
 
 def ver_huecos(fecha: str, duracion_horas: int) -> list[str]:

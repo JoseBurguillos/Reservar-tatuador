@@ -7,7 +7,8 @@ from pydantic import BaseModel
 from langchain_core.messages import HumanMessage
 
 from agente import agente
-from whatsapp import enviar_mensaje
+from whatsapp import enviar_mensaje, descargar_foto
+import api
 
 load_dotenv()
 
@@ -26,6 +27,12 @@ async def recibir(request: Request, tareas: BackgroundTasks):
         texto = datos["text"]
         print(f"Mensaje de {telefono}: {texto}")
         tareas.add_task(responder, telefono, texto)   # contestamos después de decirle "OK" a Vonage
+    elif datos.get("message_type") == "image":
+        print(f"Foto de {telefono}")
+        foto = descargar_foto(datos["image"]["url"])
+        if foto:
+            api.fotos_pendientes[telefono] = foto   # la guardamos hasta que haya cita
+            tareas.add_task(responder, telefono, "(El cliente ha enviado una foto de su diseño)")
     else:
         print(f"Mensaje de {telefono} de tipo {datos.get('message_type')} (aún no lo entendemos)")
 
