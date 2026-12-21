@@ -34,15 +34,20 @@ class CitaNueva(SQLModel):
     tamano_cm: int
 
 
-class Registro(SQLModel):
-    """Lo que manda la página de registro."""
-    nombre: str = Field(min_length=2)
+class PedirCodigo(SQLModel):
+    """Paso 1 del login del cliente: su móvil."""
     telefono: str = Field(min_length=9)
-    email: str = Field(regex=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")  # algo@algo.algo
-    contrasena: str = Field(min_length=6)
+
+
+class CodigoWhatsApp(SQLModel):
+    """Paso 2: el código que le ha llegado. El nombre solo hace falta la primera vez."""
+    telefono: str = Field(min_length=9)
+    codigo: str = Field(min_length=6, max_length=6)
+    nombre: str | None = None
 
 
 class Login(SQLModel):
+    """Solo para el tatuador: correo y contraseña del .env."""
     email: str
     contrasena: str
 

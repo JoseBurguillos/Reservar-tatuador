@@ -1,30 +1,117 @@
 <section class="acceso">
   <h1>Entrar</h1>
+  @if (volver) {
+    <p class="aviso">Entra con tu móvil para continuar. Así podrás ver y cancelar tus citas.</p>
+  }
 
-  <form #formulario="ngForm" (ngSubmit)="entrar()">
-    <label>
-      Correo
-      <input type="email" name="email" autocomplete="email" required email [(ngModel)]="email" />
-    </label>
-    <label>
-      Contraseña
-      <input
-        type="password"
-        name="contrasena"
-        autocomplete="current-password"
-        required
-        [(ngModel)]="contrasena"
-      />
-    </label>
+  @switch (paso()) {
+    @case ('telefono') {
+      <p class="explicacion">Te mandamos un código por WhatsApp. Sin contraseñas.</p>
 
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
+      <form #formTelefono="ngForm" (ngSubmit)="enviarCodigo()">
+        <label>
+          Teléfono móvil
+          <input
+            type="tel"
+            name="telefono"
+            autocomplete="tel"
+            inputmode="tel"
+            required
+            minlength="9"
+            [(ngModel)]="telefono"
+          />
+        </label>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="boton" type="submit" [disabled]="formTelefono.invalid || cargando()">
+          {{ cargando() ? 'Enviando…' : 'Enviar código' }}
+        </button>
+      </form>
     }
 
-    <button class="boton" type="submit" [disabled]="formulario.invalid || entrando()">
-      {{ entrando() ? 'Entrando…' : 'Entrar' }}
-    </button>
-  </form>
+    @case ('codigo') {
+      <p class="explicacion">
+        Escribe el código de 6 cifras que te hemos mandado por WhatsApp al <strong>{{ telefono }}</strong>.
+      </p>
 
-  <p class="cambiar">¿Primera vez? <a routerLink="/registro">Crea tu cuenta</a></p>
+      <form #formCodigo="ngForm" (ngSubmit)="verificar()">
+        <label>
+          Código
+          <input
+            class="codigo"
+            type="text"
+            name="codigo"
+            autocomplete="one-time-code"
+            inputmode="numeric"
+            required
+            minlength="6"
+            maxlength="6"
+            pattern="[0-9]{6}"
+            [(ngModel)]="codigo"
+          />
+        </label>
+
+        @if (faltaNombre()) {
+          <label>
+            Es tu primera vez. ¿Cómo te llamas?
+            <input type="text" name="nombre" autocomplete="name" required minlength="2" [(ngModel)]="nombre" />
+          </label>
+        }
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+        @if (aviso()) {
+          <p class="enviado" role="status">{{ aviso() }}</p>
+        }
+
+        <button class="boton" type="submit" [disabled]="formCodigo.invalid || cargando()">
+          {{ cargando() ? 'Comprobando…' : 'Entrar' }}
+        </button>
+      </form>
+
+      <p class="acciones">
+        <button class="enlace" type="button" (click)="enviarCodigo()" [disabled]="cargando()">Reenviar código</button>
+        <button class="enlace" type="button" (click)="irA('telefono')">Cambiar el número</button>
+      </p>
+    }
+
+    @case ('tatuador') {
+      <form #formTatuador="ngForm" (ngSubmit)="entrarTatuador()">
+        <label>
+          Correo
+          <input type="email" name="email" autocomplete="email" required email [(ngModel)]="email" />
+        </label>
+        <label>
+          Contraseña
+          <input
+            type="password"
+            name="contrasena"
+            autocomplete="current-password"
+            required
+            [(ngModel)]="contrasena"
+          />
+        </label>
+
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+
+        <button class="boton" type="submit" [disabled]="formTatuador.invalid || cargando()">
+          {{ cargando() ? 'Entrando…' : 'Entrar' }}
+        </button>
+      </form>
+    }
+  }
+
+  <p class="cambiar">
+    @if (paso() === 'tatuador') {
+      ¿Eres cliente? <button class="enlace" type="button" (click)="irA('telefono')">Entra con tu móvil</button>
+    } @else {
+      ¿Eres el tatuador? <button class="enlace" type="button" (click)="irA('tatuador')">Entra con tu correo</button>
+    }
+  </p>
 </section>

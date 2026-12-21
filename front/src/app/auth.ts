@@ -7,21 +7,26 @@ import { AuthService } from './services/auth.service';
 // GUARDS: los "porteros" de cada página.
 // Ojo: solo esconden páginas. La seguridad de verdad está en la API (403 si no tienes permiso).
 
+// Sin sesión → al login, recordando a qué página quería ir (?volver=/reservar)
+function alLogin(volver: string) {
+  return inject(Router).createUrlTree(['/login'], { queryParams: { volver } });
+}
+
 // /panel → solo el tatuador
-export const soloTatuador: CanActivateFn = () => {
+export const soloTatuador: CanActivateFn = (_ruta, estado) => {
   const auth = inject(AuthService);
   if (auth.esTatuador()) return true;
-  return inject(Router).createUrlTree([auth.conectado() ? '/mis-citas' : '/login']);
+  return auth.conectado() ? inject(Router).createUrlTree(['/mis-citas']) : alLogin(estado.url);
 };
 
-// /mis-citas → solo clientes
-export const soloCliente: CanActivateFn = () => {
+// /reservar y /mis-citas → solo clientes
+export const soloCliente: CanActivateFn = (_ruta, estado) => {
   const auth = inject(AuthService);
   if (auth.esCliente()) return true;
-  return inject(Router).createUrlTree([auth.conectado() ? '/panel' : '/login']);
+  return auth.conectado() ? inject(Router).createUrlTree(['/panel']) : alLogin(estado.url);
 };
 
-// /login y /registro → si ya estás dentro, no tiene sentido: te manda a tu página
+// /login → si ya estás dentro, no tiene sentido: te manda a tu página
 export const soloSinSesion: CanActivateFn = () => {
   const auth = inject(AuthService);
   return auth.conectado() ? inject(Router).createUrlTree([auth.paginaDeInicio()]) : true;

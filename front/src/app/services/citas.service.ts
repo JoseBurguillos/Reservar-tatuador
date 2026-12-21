@@ -39,7 +39,7 @@ export class CitasService {
 
   // POST /citas (JSON)
   crear(datos: CitaNueva) {
-    return firstValueFrom(this.http.post<Cita>(`${this.api}/citas`, datos));
+    return firstValueFrom(this.http.post<Cita>(`${this.api}/mis-citas`, datos));  
   }
 
   // POST /citas/7/imagen (multipart/form-data, como un formulario con "Adjuntar archivo")

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import bcrypt
 import jwt
 from dotenv import load_dotenv
-from fastapi import Depends, HTTPException
+from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 load_dotenv()
@@ -16,7 +16,7 @@ JWT_SECRETO = os.getenv("JWT_SECRETO")         # con esto se FIRMAN los tokens: 
 TATUADOR_EMAIL = os.getenv("TATUADOR_EMAIL")
 TATUADOR_CONTRASENA = os.getenv("TATUADOR_CONTRASENA")
 HORAS_TOKEN = 8                                 # una jornada de trabajo; después hay que volver a entrar
-
+CLAVE_BOT = os.getenv("CLAVE_NOTIFICAR")        # la misma clave que ya comparten el back y el bot
 
 # ─── Contraseñas ─────────────────────────────────────────────────────────────
 
@@ -83,3 +83,58 @@ def solo_cliente(usuario: dict = Depends(usuario_actual)) -> dict:
     if usuario["rol"] != "cliente":
         raise HTTPException(status_code=403, detail="Esta zona es para clientes")
     return usuario
+
+
+def solo_bot(clave: str | None = Header(default=None, alias="X-Clave")):
+    """Solo deja pasar al bot de WhatsApp: tiene que traer la clave secreta en la cabecera."""
+    if clave is None or not secrets.compare_digest(clave, CLAVE_BOT):
+        raise HTTPException(status_code=401, detail="Clave del bot incorrecta")
+
+
+# ─── Códigos por WhatsApp: el cliente entra sin contraseña ──────────────────
+
+MINUTOS_CODIGO = 5            # lo que vive un código
+MAX_INTENTOS = 5              # fallos permitidos antes de anularlo (para que nadie lo adivine probando)
+SEGUNDOS_ENTRE_ENVIOS = 60    # para que nadie bombardee un móvil con códigos
+
+# En memoria, como fotos_pendientes en el bot. Si se reinicia el back se borran: viven 5 minutos.
+# {"34699000111": {"codigo": "483921", "caduca": ..., "enviado": ..., "intentos": 0}}
+codigos_pendientes = {}
+
+
+def nuevo_codigo(telefono: str) -> str:
+    """Genera 6 cifras al azar para ese teléfono y las guarda."""
+    ahora = datetime.now(timezone.utc)
+    anterior = codigos_pendientes.get(telefono)
+    if anterior and ahora - anterior["enviado"] < timedelta(seconds=SEGUNDOS_ENTRE_ENVIOS):
+        raise HTTPException(status_code=429, detail="Espera un minuto antes de pedir otro código")
+
+    codigo = f"{secrets.randbelow(1_000_000):06d}"   # secrets, no random: no se puede predecir
+    codigos_pendientes[telefono] = {
+        "codigo": codigo,
+        "caduca": ahora + timedelta(minutes=MINUTOS_CODIGO),
+        "enviado": ahora,
+        "intentos": 0,
+    }
+    return codigo
+
+
+def comprobar_codigo(telefono: str, codigo: str):
+    """Si el código no vale, lanza el error. Si vale, no hace nada (se gasta con gastar_codigo)."""
+    pendiente = codigos_pendientes.get(telefono)
+    if pendiente is None or datetime.now(timezone.utc) > pendiente["caduca"]:
+        codigos_pendientes.pop(telefono, None)
+        raise HTTPException(status_code=400, detail="El código ha caducado. Pide otro")
+
+    if not secrets.compare_digest(codigo.strip(), pendiente["codigo"]):
+        pendiente["intentos"] += 1
+        quedan = MAX_INTENTOS - pendiente["intentos"]
+        if quedan <= 0:
+            codigos_pendientes.pop(telefono, None)   # anulado: tiene que pedir otro
+            raise HTTPException(status_code=429, detail="Demasiados intentos. Pide otro código")
+        raise HTTPException(status_code=400, detail=f"Código incorrecto. Te quedan {quedan} intentos")
+
+
+def gastar_codigo(telefono: str):
+    """Un código solo sirve una vez."""
+    codigos_pendientes.pop(telefono, None)

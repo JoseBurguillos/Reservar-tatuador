@@ -1,4 +1,5 @@
 import os
+import base64
 
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Request
@@ -32,24 +33,33 @@ async def recibir(request: Request, tareas: BackgroundTasks):
         foto = descargar_foto(datos["image"]["url"])
         if foto:
             api.fotos_pendientes[telefono] = foto   # la guardamos hasta que haya cita
-            tareas.add_task(responder, telefono, "(El cliente ha enviado una foto de su diseño)")
+            tareas.add_task(responder, telefono, "Te mando una foto del diseño que quiero.", foto)
     else:
         print(f"Mensaje de {telefono} de tipo {datos.get('message_type')} (aún no lo entendemos)")
 
     return {"ok": True}            # siempre 200, para que Vonage no lo reenvíe
 
 
-def responder(telefono: str, texto: str):
-    """Pasa el mensaje al agente y envía su respuesta por WhatsApp."""
-    config = {"configurable": {"thread_id": telefono, "telefono": telefono}}  # el teléfono lo pone Vonage, no la IA
+def responder(telefono: str, texto: str, foto: bytes | None = None):
+    """Pasa el mensaje (y la foto, si hay) al agente y envía su respuesta por WhatsApp."""
+    config = {"configurable": {"thread_id": telefono, "telefono": telefono}}
+
+    if foto:
+        foto_b64 = base64.b64encode(foto).decode()
+        mensaje = HumanMessage(content=[
+            {"type": "text", "text": texto},
+            {"type": "image_url", "image_url": f"data:image/jpeg;base64,{foto_b64}"},
+        ])
+    else:
+        mensaje = HumanMessage(texto)
+
     try:
-        resultado = agente.invoke({"messages": [HumanMessage(texto)]}, config)
+        resultado = agente.invoke({"messages": [mensaje]}, config)
         respuesta = resultado["messages"][-1].text
     except Exception as e:
         print("Error del agente:", e)
         respuesta = "Ahora mismo no puedo atenderte, inténtalo en un rato 🙏"
     enviar_mensaje(telefono, respuesta)
-
 
 class Aviso(BaseModel):
     """Lo que nos manda el backend: a quién y qué decirle."""

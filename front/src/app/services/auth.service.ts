@@ -10,13 +10,6 @@ export interface Usuario {
   exp: number;             // cuándo caduca (segundos desde 1970)
 }
 
-export interface DatosRegistro {
-  nombre: string;
-  telefono: string;
-  email: string;
-  contrasena: string;
-}
-
 // Guarda quién ha iniciado sesión.
 // El "token" es como una pulsera de un festival: la API nos la da al entrar
 // y la enseñamos en cada petición para demostrar quiénes somos.
@@ -34,18 +27,32 @@ export class AuthService {
   readonly esTatuador = computed(() => this.usuario()?.rol === 'tatuador');
   readonly esCliente = computed(() => this.usuario()?.rol === 'cliente');
 
-  // POST /login → {"token": "..."}
-  async entrar(email: string, contrasena: string) {
-    const respuesta = await firstValueFrom(
-      this.http.post<{ token: string }>(`${this.api}/login`, { email, contrasena }),
-    );
-    this.guardar(respuesta.token);
+  // CLIENTE, paso 1: POST /login/codigo → la API le manda 6 cifras por WhatsApp
+  async pedirCodigo(telefono: string) {
+    await firstValueFrom(this.http.post(`${this.api}/login/codigo`, { telefono }));
   }
 
-  // POST /registro → {"token": "..."} (al registrarte ya quedas dentro)
-  async registrar(datos: DatosRegistro) {
+  // CLIENTE, paso 2: POST /login/verificar → {"token": "..."}
+  // o {"falta_nombre": true} si es su primera vez y aún no sabemos cómo se llama
+  async verificarCodigo(telefono: string, codigo: string, nombre: string | null) {
     const respuesta = await firstValueFrom(
-      this.http.post<{ token: string }>(`${this.api}/registro`, datos),
+      this.http.post<{ token?: string; falta_nombre?: boolean }>(`${this.api}/login/verificar`, {
+        telefono,
+        codigo,
+        nombre,
+      }),
+    );
+    if (respuesta.token) {
+      this.guardar(respuesta.token);
+      return 'dentro';
+    }
+    return 'falta_nombre';
+  }
+
+  // TATUADOR: POST /login con correo y contraseña → {"token": "..."}
+  async entrarTatuador(email: string, contrasena: string) {
+    const respuesta = await firstValueFrom(
+      this.http.post<{ token: string }>(`${this.api}/login`, { email, contrasena }),
     );
     this.guardar(respuesta.token);
   }
@@ -58,6 +65,13 @@ export class AuthService {
   // A dónde va cada uno al entrar
   paginaDeInicio() {
     return this.esTatuador() ? '/panel' : '/mis-citas';
+  }
+
+  // Adónde ir tras entrar: la página que pedía (?volver=...) o su página de inicio.
+  // Solo rutas internas ("/algo"), nunca una web externa.
+  destinoTrasEntrar(volver: string | null) {
+    const valida = volver?.startsWith('/') && !volver.startsWith('//');
+    return valida ? volver! : this.paginaDeInicio();
   }
 
   private guardar(token: string) {

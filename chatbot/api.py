@@ -1,6 +1,13 @@
+import os
+from pathlib import Path
+
 import requests
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent / ".env")
 
 API = "http://127.0.0.1:8000"
+CABECERAS = {"X-Clave": os.getenv("CLAVE_NOTIFICAR")}   # el bot se identifica ante la API
 
 # Fotos que han llegado por WhatsApp y aún no tienen cita: {telefono: bytes}
 fotos_pendientes = {}
@@ -28,22 +35,22 @@ def ver_huecos(fecha: str, duracion_horas: int) -> list[str]:
 
 def crear_cita(datos: dict) -> dict:
     """POST /citas → la cita creada."""
-    r = requests.post(f"{API}/citas", json=datos)
+    r = requests.post(f"{API}/citas", json=datos, headers=CABECERAS)
     return _comprobar(r)
 
 
 def citas_de_cliente(telefono: str) -> list[dict]:
     """GET /clientes/600.../citas → solo las citas de ese teléfono."""
-    r = requests.get(f"{API}/clientes/{telefono}/citas")
+    r = requests.get(f"{API}/clientes/{telefono}/citas", headers=CABECERAS)    
     return _comprobar(r)
 
 
 def cancelar_cita_de_cliente(telefono: str, id_cita: int) -> dict:
     """PATCH /clientes/600.../citas/7/cancelar → solo si la cita es suya."""
-    r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/cancelar")
+    r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/cancelar", headers=CABECERAS)
     return _comprobar(r)
 
 def subir_imagen(id_cita: int, foto: bytes) -> dict:
     """POST /citas/{id}/imagen → la cita con su imagen."""
-    r = requests.post(f"{API}/citas/{id_cita}/imagen", files={"archivo": ("diseno.jpg", foto, "image/jpeg")})
+    r = requests.post(f"{API}/citas/{id_cita}/imagen", files={"archivo": ("diseno.jpg", foto, "image/jpeg")}, headers=CABECERAS)
     return _comprobar(r)

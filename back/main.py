@@ -11,11 +11,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from database import engine           
-from modelos import Cita, CitaNueva, Cliente, Login, Registro
+from modelos import Cita, CitaNueva, Cliente, CodigoWhatsApp, Login, PedirCodigo
 
 from reglas import dentro_de_horario, hay_solape, huecos_libres
-from seguridad import (cifrar, comprobar, crear_token, es_el_tatuador, normalizar_telefono,
-                       solo_cliente, solo_tatuador)
+from seguridad import (MINUTOS_CODIGO, comprobar_codigo, crear_token, es_el_tatuador, gastar_codigo,
+                       normalizar_telefono, nuevo_codigo, solo_cliente, solo_tatuador)
+
+from seguridad import solo_bot
 
 app = FastAPI()
 
@@ -40,43 +42,51 @@ EXTENSIONES_PERMITIDAS = {".jpg", ".jpeg", ".png", ".webp"}
 TAMANO_MAXIMO = 5 * 1024 * 1024 
 
 
+# 👤 Quién entra: Cualquiera (sin credencial): comprobar que la API está encendida
 @app.get("/")
 def inicio():
     return {"mensaje": "Hola, soy la API del tatuador"}
 
 
+# 👤 Quién entra: Tatuador (token): el panel ve TODAS las citas
 @app.get("/citas")#Enseña todas las citas
-def listar_citas(_: dict = Depends(solo_tatuador)):   # 🔒 solo el tatuador ve TODAS las citas
+def listar_citas(_: dict = Depends(solo_tatuador)):   #solo el tatuador ve TODAS las citas
     with Session(engine) as sesion: # abre la conversión  con la nase de datos
         return sesion.exec(select(Cita)).all()
         #Le pedimos Select * from citas.....
         
-@app.post("/citas")          # HTTP: alguien ENVÍA una cita nueva
-def crear_cita(datos: CitaNueva):
-    
+def guardar_cita(datos: CitaNueva) -> Cita:
+    """Comprueba horario y hueco, busca o crea el cliente y guarda la cita.
+    La usan todos los endpoints que crean citas (bot, cliente web, tatuador)."""
     if not dentro_de_horario(datos.inicio, datos.fin):
         raise HTTPException(status_code=400, detail="Fuera del horario del estudio")
 
     datos.telefono = normalizar_telefono(datos.telefono)  # web y WhatsApp → mismo formato, mismo cliente
 
     with Session(engine) as sesion:
-        
         if hay_solape(sesion, datos.inicio, datos.fin):
             raise HTTPException(status_code=409, detail="Ese hueco ya está ocupado")
-        
+
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == datos.telefono)).first()
         if cliente is None:                      # no existe → lo creamos
             cliente = Cliente(nombre=datos.nombre, telefono=datos.telefono)
             sesion.add(cliente)
             sesion.flush()                       # le da un id sin guardar aún
 
-        cita = Cita.model_validate(datos, update={"cliente_id": cliente.id}) 
-        
-        sesion.add(cita)     # BD: la mete en el carrito (esto sería el INSERT)
-        sesion.commit()      # la guarda de verdad
-        sesion.refresh(cita) # la recarga para tener su id
+        cita = Cita.model_validate(datos, update={"cliente_id": cliente.id})
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
         return cita
+
+
+# Bot de WhatsApp (clave X-Clave): reserva para el teléfono que le escribe
+@app.post("/citas")
+def crear_cita(datos: CitaNueva, _: None = Depends(solo_bot)):   # 🔒 solo el bot
+    """El bot crea una cita para el teléfono que le escribe por WhatsApp."""
+    return guardar_cita(datos)
     
+# Tatuador (token): cancela desde el panel y se avisa al cliente
 @app.patch("/citas/{id_cita}/cancelar")
 def cancelar_cita(id_cita: int, tareas: BackgroundTasks, _: dict = Depends(solo_tatuador)):  # 🔒
     with Session(engine) as sesion:
@@ -96,12 +106,14 @@ def cancelar_cita(id_cita: int, tareas: BackgroundTasks, _: dict = Depends(solo_
         tareas.add_task(avisar_cliente, cliente.telefono, mensaje)   # lo cancela el tatuador → avisamos al cliente
         return cita
 
+# Cualquiera (sin credencial): la web y el bot consultan las horas libres
 @app.get("/huecos")
 def ver_huecos(fecha: date, duracion_horas: int = 1):
     with Session(engine) as sesion:
         return huecos_libres(sesion, fecha, duracion_horas)
 
 
+#  la web (al reservar) y el bot (foto de WhatsApp). Se cierra en el punto 3
 @app.post("/citas/{id_cita}/imagen")
 def subir_imagen(id_cita: int, archivo: UploadFile):
     with Session(engine) as sesion:
@@ -128,6 +140,7 @@ def subir_imagen(id_cita: int, archivo: UploadFile):
         return cita
 
 
+# 👤 Quién entra: Tatuador (token): confirma con presupuesto y se avisa al cliente
 @app.patch("/citas/{id_cita}/confirmar")
 def confirmar_cita(id_cita: int, tareas: BackgroundTasks, presupuesto: float = 0,  # sin presupuesto → 0 € (consultas gratis)
                    _: dict = Depends(solo_tatuador)):  # 🔒
@@ -154,8 +167,9 @@ def confirmar_cita(id_cita: int, tareas: BackgroundTasks, presupuesto: float = 0
     
     
     
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): citas del teléfono que le escribe
 @app.get("/clientes/{telefono}/citas")
-def citas_de_cliente(telefono: str):
+def citas_de_cliente(telefono: str, _: None = Depends(solo_bot)):
     with Session(engine) as sesion:
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
         if cliente is None:
@@ -164,8 +178,9 @@ def citas_de_cliente(telefono: str):
         return sesion.exec(consulta).all()
     
     
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): cancela una cita de ese teléfono
 @app.patch("/clientes/{telefono}/citas/{id_cita}/cancelar")
-def cancelar_cita_de_cliente(telefono: str, id_cita: int):
+def cancelar_cita_de_cliente(telefono: str, id_cita: int, _: None = Depends(solo_bot)):
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
@@ -182,63 +197,85 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int):
         return cita                                # lo cancela el propio cliente → el bot ya le contesta
     
     
-# ─── Cuentas: registro y login ───────────────────────────────────────────────
+# ─── Entrar: el cliente con un código de WhatsApp, el tatuador con correo ───
 
-@app.post("/registro")
-def registrar(datos: Registro):
-    """Crea la cuenta web de un cliente. Si ya reservó por WhatsApp (mismo teléfono), completa su ficha."""
+# 👤 Quién entra: Cualquiera: pide un código para su móvil y le llega por WhatsApp
+@app.post("/login/codigo")
+def pedir_codigo(datos: PedirCodigo):
+    """Paso 1: genera 6 cifras y se las manda por WhatsApp. Solo quien tiene ese móvil las verá."""
     telefono = normalizar_telefono(datos.telefono)
-    email = datos.email.lower()
+    if not 11 <= len(telefono) <= 15:
+        raise HTTPException(status_code=400, detail="Ese teléfono no parece válido")
+
+    codigo = nuevo_codigo(telefono)
+    enviado = avisar_cliente(telefono, f"Tu código para entrar en Tinta. es {codigo}. "
+                                       f"Caduca en {MINUTOS_CODIGO} minutos. Si no lo has pedido tú, ignora este mensaje.")
+    if not enviado:
+        gastar_codigo(telefono)          # no ha llegado → que pueda pedir otro sin esperar
+        raise HTTPException(status_code=503, detail="No hemos podido enviarte el WhatsApp. Prueba en un momento")
+    return {"enviado": True}
+
+
+# 👤 Quién entra: Cualquiera con el código que le ha llegado: recibe su token de cliente
+@app.post("/login/verificar")
+def verificar_codigo(datos: CodigoWhatsApp):
+    """Paso 2: si el código vale, entra. Si es su primera vez, se le crea la ficha (con su nombre)."""
+    telefono = normalizar_telefono(datos.telefono)
+    comprobar_codigo(telefono, datos.codigo)         # si no vale, lanza el error y no sigue
+
     with Session(engine) as sesion:
-        if sesion.exec(select(Cliente).where(Cliente.email == email)).first():
-            raise HTTPException(status_code=409, detail="Ya hay una cuenta con ese correo")
-
         cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
-        if cliente is not None and cliente.contrasena_hash is not None:
-            raise HTTPException(status_code=409, detail="Ese teléfono ya tiene cuenta. Inicia sesión")
-        if cliente is None:                                  # nuevo del todo
-            cliente = Cliente(nombre=datos.nombre, telefono=telefono)
+        if cliente is None:                          # nunca ha reservado: primera vez
+            nombre = (datos.nombre or "").strip()
+            if len(nombre) < 2:
+                return {"falta_nombre": True}        # el código sigue valiendo: el front pide el nombre y vuelve
+            cliente = Cliente(nombre=nombre, telefono=telefono)
+            sesion.add(cliente)
+            sesion.commit()
+            sesion.refresh(cliente)
 
-        cliente.nombre = datos.nombre                        # (si venía de WhatsApp, se actualiza)
-        cliente.email = email
-        cliente.contrasena_hash = cifrar(datos.contrasena)   # nunca guardamos la contraseña tal cual
-        sesion.add(cliente)
-        sesion.commit()
-        sesion.refresh(cliente)
+        gastar_codigo(telefono)                      # un código, una sola vez
         return {"token": crear_token("cliente", cliente.nombre, cliente.telefono)}
 
 
+# 👤 Quién entra: Solo el tatuador: correo y contraseña del .env
 @app.post("/login")
 def iniciar_sesion(datos: Login):
-    """Devuelve un token con el rol: "tatuador" o "cliente"."""
-    if es_el_tatuador(datos.email, datos.contrasena):
-        return {"token": crear_token("tatuador", "Tatuador")}
-
-    with Session(engine) as sesion:
-        cliente = sesion.exec(select(Cliente).where(Cliente.email == datos.email.lower())).first()
-        # El MISMO mensaje si no existe el correo o si falla la contraseña:
-        # así nadie puede averiguar qué correos tienen cuenta
-        if cliente is None or cliente.contrasena_hash is None or not comprobar(datos.contrasena, cliente.contrasena_hash):
-            raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
-        return {"token": crear_token("cliente", cliente.nombre, cliente.telefono)}
+    """Los clientes ya no tienen contraseña: entran con el código de WhatsApp."""
+    if not es_el_tatuador(datos.email, datos.contrasena):
+        raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
+    return {"token": crear_token("tatuador", "Tatuador")}
 
 
 # ─── Zona del cliente (web): el teléfono sale del TOKEN, no de la URL ────────
 
+# 👤 Quién entra: Cliente (token): sus citas; el teléfono sale del token
 @app.get("/mis-citas")
 def mis_citas(usuario: dict = Depends(solo_cliente)):
     return citas_de_cliente(usuario["telefono"])
 
+# 👤 Quién entra: Cliente (token): reserva a su nombre; el teléfono sale del token
+@app.post("/mis-citas")
+def reservar_mi_cita(datos: CitaNueva, usuario: dict = Depends(solo_cliente)):  # 🔒 cliente
+    """El cliente reserva desde la web: su nombre y su teléfono salen del token, no del formulario."""
+    datos.nombre = usuario["nombre"]
+    datos.telefono = usuario["telefono"]
+    return guardar_cita(datos)
 
+# 👤 Quién entra: Cliente (token): cancela una cita suya
 @app.patch("/mis-citas/{id_cita}/cancelar")
 def cancelar_mi_cita(id_cita: int, usuario: dict = Depends(solo_cliente)):
     return cancelar_cita_de_cliente(usuario["telefono"], id_cita)   # reutiliza la comprobación "¿es tuya?"
 
 
-def avisar_cliente(telefono: str, mensaje: str):
-    """Pide al bot que envíe un WhatsApp al cliente. Si el bot está apagado, no rompe nada."""
+def avisar_cliente(telefono: str, mensaje: str) -> bool:
+    """Pide al bot que envíe un WhatsApp al cliente. Si el bot está apagado, no rompe nada.
+    Devuelve True si el bot dijo que sí (el login con código lo necesita saber)."""
     try:
-        requests.post(URL_BOT, headers={"X-Clave": CLAVE_NOTIFICAR},
-                      json={"telefono": telefono, "mensaje": mensaje}, timeout=10)
+        respuesta = requests.post(URL_BOT, headers={"X-Clave": CLAVE_NOTIFICAR},
+                                  json={"telefono": telefono, "mensaje": mensaje}, timeout=10)
+        respuesta.raise_for_status()
+        return True
     except requests.RequestException as e:
-        print("No se pudo avisar al bot:", e)    
+        print("No se pudo avisar al bot:", e)
+        return False    

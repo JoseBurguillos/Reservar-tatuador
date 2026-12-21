@@ -8,6 +8,11 @@ h1 {
   font-size: clamp(2.75rem, 7vw, 4rem);
 }
 
+.aviso {
+  margin: calc(-1 * var(--e-4)) 0 var(--e-6);
+  color: var(--texto-suave);
+}
+
 form {
   display: grid;
   gap: var(--e-5);
@@ -27,9 +32,51 @@ form {
   color: var(--texto-suave);
 }
 
-.cambiar a {
+.explicacion {
+  margin-bottom: var(--e-5);
+  color: var(--texto-suave);
+}
+
+.explicacion strong {
   color: var(--texto);
+  font-weight: 500;
+}
+
+/* las 6 cifras, separadas y en mono: se leen y se comparan de un vistazo */
+.codigo {
+  font-family: var(--fuente-mono);
+  font-size: 1.5rem;
+  letter-spacing: 0.4em;
+}
+
+.enviado {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-5);
+  margin-top: var(--e-5);
+}
+
+/* un botón que parece un enlace: hace una acción, no navega */
+.enlace {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--texto);
+  text-decoration: underline;
   text-decoration-color: var(--acento);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.enlace:disabled {
+  color: var(--texto-suave);
+  cursor: default;
 }
 
 .ayuda {
