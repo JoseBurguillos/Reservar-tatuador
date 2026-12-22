@@ -10,7 +10,7 @@ export interface Cita {
   zona: string;
   tamano_cm: number;
   imagen: string | null;     // ruta de la foto: "imagenes/cita_1.jpg"
-  estado: 'pendiente' | 'confirmada' | 'cancelada' | 'completada';
+  estado: 'pendiente' | 'presupuestada' | 'confirmada' | 'cancelada' | 'completada';
   presupuesto: number | null;
 }
 

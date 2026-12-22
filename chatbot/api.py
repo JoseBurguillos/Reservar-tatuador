@@ -54,3 +54,16 @@ def subir_imagen(id_cita: int, foto: bytes) -> dict:
     """POST /citas/{id}/imagen → la cita con su imagen."""
     r = requests.post(f"{API}/citas/{id_cita}/imagen", files={"archivo": ("diseno.jpg", foto, "image/jpeg")}, headers=CABECERAS)
     return _comprobar(r)
+
+def aceptar_presupuesto(telefono: str, id_cita: int, precio: float) -> dict:
+    """PATCH /clientes/600.../citas/7/aceptar?precio=90 → confirmada (si es suya y el precio no ha cambiado)."""
+    r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/aceptar",
+                       params={"precio": precio}, headers=CABECERAS, timeout=15)
+    return _comprobar(r)
+
+
+def rechazar_presupuesto(telefono: str, id_cita: int, precio: float) -> dict:
+    """PATCH /clientes/600.../citas/7/rechazar?precio=90 → cancelada (si es suya y el precio no ha cambiado)."""
+    r = requests.patch(f"{API}/clientes/{telefono}/citas/{id_cita}/rechazar",
+                       params={"precio": precio}, headers=CABECERAS, timeout=15)
+    return _comprobar(r)

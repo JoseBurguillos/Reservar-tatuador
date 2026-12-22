@@ -79,6 +79,8 @@ img,
 }
 
 .estado[data-estado='pendiente'] { color: var(--acento); }
+.estado[data-estado='presupuestada'] { color: var(--acento); }
+.estado[data-estado='presupuestada']::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .estado[data-estado='confirmada'] { color: var(--texto); }
 .estado[data-estado='confirmada']::before { background: currentColor; }
 .estado[data-estado='cancelada'],

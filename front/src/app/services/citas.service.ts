@@ -42,18 +42,28 @@ export class CitasService {
     return firstValueFrom(this.http.post<Cita>(`${this.api}/mis-citas`, datos));  
   }
 
-  // POST /citas/7/imagen (multipart/form-data, como un formulario con "Adjuntar archivo")
+  // POST /mis-citas/7/imagen → solo si la cita es TUYA (multipart/form-data, como un formulario con "Adjuntar archivo")
   subirImagen(idCita: number, archivo: File) {
     const formulario = new FormData();
     formulario.append('archivo', archivo); // "archivo" = nombre del parámetro en FastAPI
-    return firstValueFrom(this.http.post<Cita>(`${this.api}/citas/${idCita}/imagen`, formulario));
+    return firstValueFrom(this.http.post<Cita>(`${this.api}/mis-citas/${idCita}/imagen`, formulario));
   }
 
-  // PATCH /citas/7/confirmar?presupuesto=120
-  confirmar(idCita: number, presupuesto: number) {
+  // PATCH /citas/7/presupuesto?presupuesto=120 → el TATUADOR pone el precio (la cita pasa a "presupuestada")
+  enviarPresupuesto(idCita: number, presupuesto: number) {
     return firstValueFrom(
-      this.http.patch<Cita>(`${this.api}/citas/${idCita}/confirmar`, null, { params: { presupuesto } }),
+      this.http.patch<Cita>(`${this.api}/citas/${idCita}/presupuesto`, null, { params: { presupuesto } }),
     );
+  }
+
+  // PATCH /mis-citas/7/aceptar → el CLIENTE acepta el precio (la cita pasa a "confirmada")
+  aceptarPresupuesto(idCita: number) {
+    return firstValueFrom(this.http.patch<Cita>(`${this.api}/mis-citas/${idCita}/aceptar`, null));
+  }
+
+  // PATCH /mis-citas/7/rechazar → el CLIENTE no lo acepta (la cita pasa a "cancelada")
+  rechazarPresupuesto(idCita: number) {
+    return firstValueFrom(this.http.patch<Cita>(`${this.api}/mis-citas/${idCita}/rechazar`, null));
   }
 
   // PATCH /citas/7/cancelar

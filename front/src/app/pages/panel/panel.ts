@@ -37,9 +37,12 @@ export class Panel {
     });
   }
 
-  async confirmar(cita: Cita) {
-    const presupuesto = this.presupuestos[cita.id] ?? 0; // vacío → 0 € (consultas gratis)
-    await this.ejecutar(() => this.citasService.confirmar(cita.id, presupuesto));
+  // El tatuador ya no confirma: manda el precio y es el cliente quien acepta o rechaza
+  async enviarPresupuesto(cita: Cita) {
+    const presupuesto = this.presupuestos[cita.id];
+    if (presupuesto == null) return; // el botón ya está desactivado sin precio (0 € sí vale: consultas gratis)
+    await this.ejecutar(() => this.citasService.enviarPresupuesto(cita.id, presupuesto));
+    delete this.presupuestos[cita.id]; // vaciamos la casilla
   }
 
   async cancelar(cita: Cita) {

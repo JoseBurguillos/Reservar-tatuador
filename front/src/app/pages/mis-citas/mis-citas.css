@@ -55,6 +55,8 @@ h1 {
 }
 
 .estado[data-estado='pendiente'] { color: var(--acento); }
+.estado[data-estado='presupuestada'] { color: var(--acento); }
+.estado[data-estado='presupuestada']::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .estado[data-estado='confirmada'] { color: var(--texto); }
 .estado[data-estado='confirmada']::before { background: currentColor; }
 .estado[data-estado='cancelada'],
@@ -75,6 +77,12 @@ h2::first-letter {
 
 .cita p + p {
   margin-top: var(--e-2);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-3);
 }
 
 .precio {

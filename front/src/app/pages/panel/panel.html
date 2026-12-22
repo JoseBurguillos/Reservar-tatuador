@@ -40,8 +40,12 @@
           <p class="suave">{{ cita.descripcion }}</p>
         }
 
-        <!-- Acciones: solo tienen sentido en citas pendientes -->
-        @if (cita.estado === 'pendiente') {
+        @if (cita.estado === 'presupuestada') {
+          <p class="suave">Esperando a que el cliente acepte el presupuesto.</p>
+        }
+
+        <!-- Acciones: poner precio (o corregirlo mientras el cliente no ha contestado) -->
+        @if (cita.estado === 'pendiente' || cita.estado === 'presupuestada') {
           <div class="acciones">
             <input
               type="number"
@@ -50,7 +54,14 @@
               placeholder="Presupuesto €"
               [(ngModel)]="presupuestos[cita.id]"
             />
-            <button type="button" class="boton" (click)="confirmar(cita)">Confirmar cita</button>
+            <button
+              type="button"
+              class="boton"
+              [disabled]="presupuestos[cita.id] == null"
+              (click)="enviarPresupuesto(cita)"
+            >
+              {{ cita.estado === 'pendiente' ? 'Enviar presupuesto' : 'Cambiar presupuesto' }}
+            </button>
             <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
           </div>
         } @else if (cita.estado === 'confirmada') {

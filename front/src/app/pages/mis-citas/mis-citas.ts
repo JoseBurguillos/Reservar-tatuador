@@ -21,9 +21,23 @@ export class MisCitas {
 
   async cancelar(cita: Cita) {
     if (!confirm('¿Seguro que quieres cancelar esta cita?')) return;
+    await this.ejecutar(() => this.citasService.cancelarMia(cita.id));
+  }
+
+  async aceptar(cita: Cita) {
+    await this.ejecutar(() => this.citasService.aceptarPresupuesto(cita.id));
+  }
+
+  async rechazar(cita: Cita) {
+    if (!confirm('Si rechazas el presupuesto, la cita se cancela. ¿Seguro?')) return;
+    await this.ejecutar(() => this.citasService.rechazarPresupuesto(cita.id));
+  }
+
+  // Hace la acción, y si va bien recarga la lista para ver el nuevo estado
+  private async ejecutar(accion: () => Promise<Cita>) {
     this.error.set('');
     try {
-      await this.citasService.cancelarMia(cita.id);
+      await accion();
       this.citas.reload();
     } catch (e) {
       this.error.set(mensajeDeError(e));

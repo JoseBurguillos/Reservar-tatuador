@@ -27,11 +27,19 @@
           }
         </p>
         @if (cita.estado === 'pendiente') {
-          <p class="suave">El tatuador revisará tu idea y te confirmará el presupuesto por WhatsApp.</p>
+          <p class="suave">El tatuador revisará tu idea y te mandará un presupuesto.</p>
+        }
+        @if (cita.estado === 'presupuestada') {
+          <p class="suave">Si te parece bien el precio, acéptalo y la cita quedará confirmada.</p>
         }
       </div>
 
-      @if (cita.estado === 'pendiente' || cita.estado === 'confirmada') {
+      @if (cita.estado === 'presupuestada') {
+        <div class="acciones">
+          <button type="button" class="boton" (click)="aceptar(cita)">Aceptar presupuesto</button>
+          <button type="button" class="boton boton-secundario" (click)="rechazar(cita)">Rechazar</button>
+        </div>
+      } @else if (cita.estado === 'pendiente' || cita.estado === 'confirmada') {
         <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
       }
     </article>

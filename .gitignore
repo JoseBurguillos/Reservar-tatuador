@@ -5,3 +5,4 @@ __pycache__/
 node_modules/
 back/imagenes/
 chatbot/chroma_db/
+CLAUDE.md

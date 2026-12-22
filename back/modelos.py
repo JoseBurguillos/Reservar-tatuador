@@ -19,7 +19,7 @@ class Cita(SQLModel, table=True):
     zona: str
     tamano_cm: int
     imagen: str | None = None
-    estado: str = "pendiente"  # pendiente, confirmada, cancelada o completada
+    estado: str = "pendiente"  # pendiente → presupuestada → confirmada / cancelada (o completada)
     presupuesto: float | None = None
    
     

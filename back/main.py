@@ -4,7 +4,7 @@ import requests
 from dotenv import load_dotenv
 
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, UploadFile
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
 from datetime import date
 from pathlib import Path
@@ -25,6 +25,7 @@ app = FastAPI()
 load_dotenv()
 CLAVE_NOTIFICAR = os.getenv("CLAVE_NOTIFICAR")
 URL_BOT = "http://127.0.0.1:8001/notificar"
+URL_BOT_PRESUPUESTO = "http://127.0.0.1:8001/notificar-presupuesto"   # aviso con botones
 
 # CORS: permite que la web de Angular (localhost:4200) llame a esta API
 app.add_middleware(
@@ -114,9 +115,8 @@ def ver_huecos(fecha: date, duracion_horas: int = 1):
         return huecos_libres(sesion, fecha, duracion_horas)
 
 
-#  la web (al reservar) y el bot (foto de WhatsApp). Se cierra en el punto 3
-@app.post("/citas/{id_cita}/imagen")
-def subir_imagen(id_cita: int, archivo: UploadFile):
+def guardar_imagen(id_cita: int, archivo: UploadFile) -> Cita:
+    """Comprueba la foto y la guarda en la cita. La usan el bot y el cliente web."""
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         if cita is None:
@@ -145,29 +145,75 @@ def subir_imagen(id_cita: int, archivo: UploadFile):
         return cita
 
 
-# 👤 Quién entra: Tatuador (token): confirma con presupuesto y se avisa al cliente
-@app.patch("/citas/{id_cita}/confirmar")
-def confirmar_cita(id_cita: int, tareas: BackgroundTasks, presupuesto: float = 0,  # sin presupuesto → 0 € (consultas gratis)
-                   _: dict = Depends(solo_tatuador)):  # 🔒
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): guarda la foto que le han mandado por el chat
+@app.post("/citas/{id_cita}/imagen")
+def subir_imagen(id_cita: int, archivo: UploadFile, _: None = Depends(solo_bot)):  # 🔒 solo el bot
+    return guardar_imagen(id_cita, archivo)
+
+
+# 👤 Quién entra: Cliente (token): sube la foto de una cita SUYA
+@app.post("/mis-citas/{id_cita}/imagen")
+def subir_mi_imagen(id_cita: int, archivo: UploadFile, usuario: dict = Depends(solo_cliente)):  # 🔒 cliente
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == usuario["telefono"])).first()
+        if cita is None or cliente is None or cita.cliente_id != cliente.id:   # ¿es tuya?
+            raise HTTPException(status_code=404, detail="No tienes ninguna cita con ese número")
+    return guardar_imagen(id_cita, archivo)
+
+
+# 👤 Quién entra: Tatuador (token): pone el precio y se avisa al cliente para que lo acepte
+@app.patch("/citas/{id_cita}/presupuesto")
+def enviar_presupuesto(id_cita: int, tareas: BackgroundTasks,
+                       presupuesto: float = Query(ge=0),     # obligatorio; 0 € vale (consultas gratis)
+                       _: dict = Depends(solo_tatuador)):  # 🔒
     with Session(engine) as sesion:
         cita = sesion.get(Cita, id_cita)
         if cita is None:
             raise HTTPException(status_code=404, detail="No existe esa cita")
-        if cita.estado != "pendiente":
-            raise HTTPException(status_code=409, detail=f"No se puede confirmar una cita {cita.estado}")
+        # "presupuestada" también vale: así el tatuador puede corregir el precio antes de que conteste
+        if cita.estado not in ("pendiente", "presupuestada"):
+            raise HTTPException(status_code=409, detail=f"No se puede presupuestar una cita {cita.estado}")
 
-        cita.estado = "confirmada"
+        cita.estado = "presupuestada"     # aún NO está confirmada: falta que el cliente diga que sí
         cita.presupuesto = presupuesto
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
 
         cliente = sesion.get(Cliente, cita.cliente_id)        # buscamos al dueño de la cita
-        mensaje = f"¡Hola {cliente.nombre}! Tu cita del {cita.inicio:%d/%m a las %H:%M} está confirmada ✅"
-        if presupuesto > 0:
-            mensaje += f"\nPresupuesto: {presupuesto:g} €"
-        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)   # se envía después de responder al panel
-        
+        # Solo el precio y la cita; el bot añade los botones (o, si fallan, el enlace a «Mis citas»)
+        mensaje = (f"¡Hola {cliente.nombre}! El presupuesto de tu cita del {cita.inicio:%d/%m a las %H:%M} "
+                   f"es de {presupuesto:g} €.")
+        tareas.add_task(avisar_presupuesto, cliente.telefono, cita.id, presupuesto, mensaje)   # después de responder al panel
+
+        return cita
+
+
+def responder_presupuesto(telefono: str, id_cita: int, acepta: bool, precio: float | None = None) -> Cita:
+    """Lógica común para aceptar o rechazar. Comprueba que la cita es de ese teléfono
+    y que tiene un presupuesto esperando respuesta; si no, lanza HTTPException.
+    precio: el que vio el cliente (lo manda el bot, va en el botón). La web no lo manda."""
+    with Session(engine) as sesion:
+        cita = sesion.get(Cita, id_cita)
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == telefono)).first()
+
+        if cita is None or cliente is None or cita.cliente_id != cliente.id:
+            raise HTTPException(status_code=404, detail="No tienes ninguna cita con ese número")
+        if cita.estado != "presupuestada":
+            raise HTTPException(status_code=409, detail=f"Esa cita no tiene presupuesto pendiente (está {cita.estado})")
+        # Un botón viejo no puede aceptar un precio nuevo. Comparamos en céntimos para que 90.5 y 90.50 sean iguales.
+        if precio is not None and round(precio * 100) != round(cita.presupuesto * 100):
+            raise HTTPException(status_code=409,
+                                detail=f"El precio ha cambiado: ahora es de {cita.presupuesto:g} €")
+
+        if acepta:
+            cita.estado = "confirmada"    # ahora sí: el cliente ha aceptado el precio
+        else:
+            cita.estado = "cancelada"     # no acepta → se libera el hueco
+        sesion.add(cita)
+        sesion.commit()
+        sesion.refresh(cita)
         return cita
     
     
@@ -192,7 +238,7 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int, _: None = Depends(solo
 
         if cita is None or cliente is None or cita.cliente_id != cliente.id:
             raise HTTPException(status_code=404, detail="No tienes ninguna cita con ese número")
-        if cita.estado not in ("pendiente", "confirmada"):
+        if cita.estado not in ("pendiente", "presupuestada", "confirmada"):
             raise HTTPException(status_code=409, detail=f"Esa cita ya está {cita.estado}")
 
         cita.estado = "cancelada"
@@ -200,6 +246,20 @@ def cancelar_cita_de_cliente(telefono: str, id_cita: int, _: None = Depends(solo
         sesion.commit()
         sesion.refresh(cita)
         return cita                                # lo cancela el propio cliente → el bot ya le contesta
+
+
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): el cliente pulsa "Aceptar" → confirmada
+@app.patch("/clientes/{telefono}/citas/{id_cita}/aceptar")
+def aceptar_presupuesto_bot(telefono: str, id_cita: int, precio: float = Query(ge=0),
+                            _: None = Depends(solo_bot)):
+    return responder_presupuesto(telefono, id_cita, acepta=True, precio=precio)
+
+
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): el cliente pulsa "Rechazar" → cancelada
+@app.patch("/clientes/{telefono}/citas/{id_cita}/rechazar")
+def rechazar_presupuesto_bot(telefono: str, id_cita: int, precio: float = Query(ge=0),
+                             _: None = Depends(solo_bot)):
+    return responder_presupuesto(telefono, id_cita, acepta=False, precio=precio)
     
     
 # ─── Entrar: el cliente con un código de WhatsApp, el tatuador con correo ───
@@ -272,6 +332,16 @@ def reservar_mi_cita(datos: CitaNueva, usuario: dict = Depends(solo_cliente)):  
 def cancelar_mi_cita(id_cita: int, usuario: dict = Depends(solo_cliente)):
     return cancelar_cita_de_cliente(usuario["telefono"], id_cita)   # reutiliza la comprobación "¿es tuya?"
 
+# 👤 Quién entra: Cliente (token): acepta el presupuesto de una cita suya → confirmada
+@app.patch("/mis-citas/{id_cita}/aceptar")
+def aceptar_presupuesto(id_cita: int, usuario: dict = Depends(solo_cliente)):
+    return responder_presupuesto(usuario["telefono"], id_cita, acepta=True)
+
+# 👤 Quién entra: Cliente (token): rechaza el presupuesto de una cita suya → cancelada
+@app.patch("/mis-citas/{id_cita}/rechazar")
+def rechazar_presupuesto(id_cita: int, usuario: dict = Depends(solo_cliente)):
+    return responder_presupuesto(usuario["telefono"], id_cita, acepta=False)
+
 
 def avisar_cliente(telefono: str, mensaje: str) -> bool:
     """Pide al bot que envíe un WhatsApp al cliente. Si el bot está apagado, no rompe nada.
@@ -284,3 +354,17 @@ def avisar_cliente(telefono: str, mensaje: str) -> bool:
     except requests.RequestException as e:
         print("No se pudo avisar al bot:", e)
         return False    
+
+
+def avisar_presupuesto(telefono: str, id_cita: int, precio: float, mensaje: str) -> bool:
+    """Pide al bot que mande el presupuesto con los botones Aceptar / Rechazar.
+    Si el bot está apagado, no rompe nada: el cliente lo verá igual en «Mis citas»."""
+    try:
+        respuesta = requests.post(URL_BOT_PRESUPUESTO, headers={"X-Clave": CLAVE_NOTIFICAR},
+                                  json={"telefono": telefono, "id_cita": id_cita,
+                                        "precio": precio, "mensaje": mensaje}, timeout=20)
+        respuesta.raise_for_status()
+        return True
+    except requests.RequestException as e:
+        print("No se pudo avisar al bot del presupuesto:", e)
+        return False
