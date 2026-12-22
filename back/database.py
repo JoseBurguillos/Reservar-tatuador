@@ -28,6 +28,16 @@ def añadir_columnas_nuevas() -> None:
         # email ya existía; le damos un índice único para que no haya dos cuentas con el mismo correo
         conexion.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_cliente_email ON cliente (email)"))
 
+    # Recordatorio de 24 h: la tabla cita necesita la columna aviso_enviado
+    columnas_cita = []
+    for columna in inspect(engine).get_columns("cita"):   # miramos qué columnas tiene ya la tabla cita
+        columnas_cita.append(columna["name"])
+
+    if "aviso_enviado" not in columnas_cita:              # si todavía no existe, la creamos
+        with engine.begin() as conexion:
+            # DEFAULT 0: las citas que ya había empiezan con el aviso sin mandar (0 = False)
+            conexion.execute(text("ALTER TABLE cita ADD COLUMN aviso_enviado BOOLEAN DEFAULT 0"))
+
 
 if __name__ == "__main__":
     crear_tablas()

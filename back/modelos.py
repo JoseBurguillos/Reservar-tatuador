@@ -21,7 +21,8 @@ class Cita(SQLModel, table=True):
     imagen: str | None = None
     estado: str = "pendiente"  # pendiente → presupuestada → confirmada / cancelada (o completada)
     presupuesto: float | None = None
-   
+    aviso_enviado: bool = False  # True cuando ya le hemos mandado el recordatorio de 24 h
+
     
 class CitaNueva(SQLModel):
     """Lo que llega en el JSON. Sin table=True: no es tabla, solo valida y convierte."""

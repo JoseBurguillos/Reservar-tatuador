@@ -1,12 +1,14 @@
+import asyncio
 import os
 import secrets
 import requests
+from contextlib import asynccontextmanager
 from dotenv import load_dotenv
 
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, UploadFile
 from sqlmodel import Session, select #Session para abrir una conversación y select funcion para hacer consultas
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,7 +22,29 @@ from seguridad import (MINUTOS_CODIGO, comprobar_codigo, crear_token, es_el_tatu
 
 from seguridad import solo_bot
 
-app = FastAPI()
+MINUTOS_ENTRE_REVISIONES = 30
+
+
+async def revisar_recordatorios_siempre():
+    """Bucle que no acaba: cada 30 minutos manda los recordatorios que falten."""
+    while True:
+        try:
+            # enviar_recordatorios usa requests, que bloquea. En otro hilo no congela la API mientras espera.
+            await asyncio.to_thread(enviar_recordatorios)
+        except Exception as e:          # si algo falla, lo apuntamos y lo intentamos en la siguiente vuelta
+            print("Error al revisar recordatorios:", e)
+        await asyncio.sleep(MINUTOS_ENTRE_REVISIONES * 60)
+
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    """Lo de antes del yield pasa al arrancar la API; lo de después, al apagarla."""
+    tarea = asyncio.create_task(revisar_recordatorios_siempre())
+    yield
+    tarea.cancel()
+
+
+app = FastAPI(lifespan=ciclo_de_vida)
 
 load_dotenv()
 CLAVE_NOTIFICAR = os.getenv("CLAVE_NOTIFICAR")
@@ -366,6 +390,29 @@ def avisar_cliente(telefono: str, mensaje: str) -> bool:
     except requests.RequestException as e:
         print("No se pudo avisar al bot:", e)
         return False    
+
+
+def enviar_recordatorios():
+    """Recorre las citas confirmadas sin aviso. A las que empiezan en menos de 24 h
+    les manda un WhatsApp y marca aviso_enviado = True para no repetirlo."""
+    ahora = datetime.now()
+    with Session(engine) as sesion:
+        consulta = select(Cita, Cliente).join(Cliente).where(
+            Cita.estado == "confirmada",
+            Cita.aviso_enviado == False,   # noqa: E712 (SQLModel necesita == False, no "not")
+        )
+        for cita, cliente in sesion.exec(consulta).all():
+            falta = cita.inicio - ahora
+            if falta <= timedelta(0) or falta > timedelta(hours=24):
+                continue                  # ya pasó, o aún queda más de un día
+
+            mensaje = (f"¡Hola {cliente.nombre}! Te recuerdo tu cita del "
+                       f"{cita.inicio:%d/%m a las %H:%M} en el estudio. ¡Te esperamos! 💉")
+            if avisar_cliente(cliente.telefono, mensaje):
+                cita.aviso_enviado = True # solo si el bot lo ha enviado; si no, se reintenta en 30 min
+                sesion.add(cita)
+                sesion.commit()
+                print(f"Recordatorio enviado: cita {cita.id} a {cliente.telefono}")
 
 
 def avisar_presupuesto(telefono: str, id_cita: int, precio: float, mensaje: str) -> bool:
