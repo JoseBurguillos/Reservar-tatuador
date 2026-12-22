@@ -6,6 +6,8 @@ El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00. La API s
 
 <!-- Demo: aquí irá el vídeo -->
 
+**Índice:** [Qué se puede hacer](#qué-se-puede-hacer) · [Cómo está hecho](#cómo-está-hecho) · [Seguridad](#seguridad) · [Arrancarlo en local](#arrancarlo-en-local) · [Estructura](#estructura) · [Limitaciones](#limitaciones-conocidas) · [Próximos pasos](#próximos-pasos)
+
 ## Qué se puede hacer
 
 **Cliente (web)**
@@ -22,12 +24,18 @@ El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00. La API s
 **Tatuador (panel web)**
 - Ve todas las citas, envía o corrige el presupuesto y cancela.
 
+**Automático**
+- **Recordatorio por WhatsApp** el día antes: cada 30 minutos la API busca las citas confirmadas que empiezan en menos de 24 horas y avisa al cliente una sola vez.
+- Avisos al cliente cuando el tatuador le manda el presupuesto o le cancela la cita.
+
 ### Vida de una cita
 
 ```
 pendiente ──(el tatuador pone precio)──▶ presupuestada ──(el cliente acepta)──▶ confirmada
                                                        └─(el cliente rechaza)─▶ cancelada
 ```
+
+Cuando una cita confirmada está a menos de 24 horas, el cliente recibe el recordatorio.
 
 El presupuesto llega al cliente por WhatsApp con los botones «Aceptar» y «Rechazar». Si los botones no se pueden enviar, llega un texto que le lleva a «Mis citas» en la web.
 
@@ -137,11 +145,11 @@ Es el único que toca la base de datos. Recibe peticiones de la web y del bot, c
 
 | Archivo | Qué hace |
 |---|---|
-| `main.py` | Todos los endpoints (las "puertas" de la API): reservar, ver huecos, login, panel del tatuador… Encima de cada uno pone quién puede entrar. |
+| `main.py` | Todos los endpoints (las "puertas" de la API): reservar, ver huecos, login, panel del tatuador… Encima de cada uno pone quién puede entrar. También tiene la tarea que manda los recordatorios cada 30 minutos. |
 | `modelos.py` | Cómo es una cita y un cliente: qué datos tienen y cuáles son obligatorios. |
 | `reglas.py` | Las reglas del estudio: si una hora está dentro del horario, si se solapa con otra cita y qué huecos quedan libres un día. |
 | `seguridad.py` | Quién eres: crea y comprueba los tokens de sesión, la clave del bot y los códigos de 6 cifras que llegan por WhatsApp. |
-| `database.py` | Crea la base de datos `tatuador.db` (SQLite, un solo archivo). |
+| `database.py` | Crea la base de datos `tatuador.db` (SQLite, un solo archivo) y le añade las columnas nuevas si la base es de una versión anterior. |
 | `imagenes/` | Las fotos de los diseños que suben los clientes, con nombre aleatorio. No se sube a git. |
 
 ### `front/`: la web
@@ -170,10 +178,16 @@ El recorrido de un mensaje es: **WhatsApp → Vonage → `servidor.py` → `agen
 | `whatsapp.py` | Enviar mensajes y botones por Vonage y descargar las fotos y audios que manda el cliente. |
 | `indexar.py` | Se ejecuta a mano. Prepara el RAG: trocea `conocimiento/estudio.md` y lo guarda en `chroma_db/` para que el bot pueda buscar ahí sus respuestas. |
 | `conocimiento/` | La información del estudio en texto normal: horario, señal, cancelaciones, cuidados… Si la cambias, vuelve a ejecutar `indexar.py`. |
-| `chroma_db/` | La base de datos de búsqueda que crea `indexar.py`. |
+| `chroma_db/` | La base de datos de búsqueda que crea `indexar.py`. No se sube a git: se genera en cada equipo. |
+
+## Limitaciones conocidas
+
+- **El bot olvida las conversaciones al reiniciarse.** La memoria de cada chat está en RAM (`MemorySaver`). Las citas no se pierden, porque están en la base de datos.
+- **Sandbox de Vonage.** Solo pueden escribir al bot los números dados de alta en el sandbox. En WhatsApp real, los mensajes que empieza el estudio (como el recordatorio) tienen que usar una plantilla aprobada por Meta.
+- **Las fotos pendientes también están en RAM.** Si el bot se reinicia entre que llega la foto y se hace la reserva, la foto se pierde.
 
 ## Próximos pasos
 
 - Que el tatuador cree citas desde el panel.
-- Recordatorio por WhatsApp 24 horas antes.
-- Despliegue.
+- Vídeo de demostración.
+- Despliegue (PostgreSQL en lugar de SQLite y plantillas de WhatsApp para los avisos).
