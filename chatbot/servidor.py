@@ -60,6 +60,11 @@ async def recibir(request: Request, tareas: BackgroundTasks):
         if foto:
             api.fotos_pendientes[telefono] = foto   # la guardamos hasta que haya cita
             tareas.add_task(responder, telefono, "Te mando una foto del diseño que quiero.", foto)
+    elif datos.get("message_type") == "audio":
+        print(f"Audio de {telefono}")
+        audio = descargar_foto(datos["audio"]["url"])   # vale para cualquier archivo, no solo fotos
+        if audio:
+            tareas.add_task(responder, telefono, "Te mando una nota de voz. Contesta a lo que digo en ella.", None, audio)
     elif datos.get("message_type") == "reply":
         # Ha pulsado un botón: {"reply": {"id": "aceptar_9_60.00", "title": "Aceptar"}}. No pasa por la IA.
         reply = datos.get("reply")
@@ -73,7 +78,7 @@ async def recibir(request: Request, tareas: BackgroundTasks):
     return {"ok": True}            # siempre 200, para que Vonage no lo reenvíe
 
 
-def responder(telefono: str, texto: str, foto: bytes | None = None):
+def responder(telefono: str, texto: str, foto: bytes | None = None,audio: bytes | None = None):
     """Pasa el mensaje (y la foto, si hay) al agente y envía su respuesta por WhatsApp."""
     config = {"configurable": {"thread_id": telefono, "telefono": telefono}}
 
@@ -83,8 +88,15 @@ def responder(telefono: str, texto: str, foto: bytes | None = None):
             {"type": "text", "text": texto},
             {"type": "image_url", "image_url": f"data:image/jpeg;base64,{foto_b64}"},
         ])
+    elif audio:
+        audio_b64 = base64.b64encode(audio).decode()
+        mensaje = HumanMessage(content=[
+            {"type": "text", "text": texto},
+            {"type": "audio", "base64": audio_b64, "mime_type": "audio/ogg"},
+        ])
     else:
         mensaje = HumanMessage(texto)
+
 
     try:
         resultado = agente.invoke({"messages": [mensaje]}, config)

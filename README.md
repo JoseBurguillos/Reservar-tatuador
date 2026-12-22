@@ -14,7 +14,7 @@ El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00. La API s
 - Ve sus citas, acepta o rechaza el presupuesto y cancela.
 
 **Cliente (WhatsApp)**
-- Habla con el bot en lenguaje natural: «¿tienes hueco el jueves por la tarde para un nombre en la muñeca?».
+- Habla con el bot en lenguaje natural, escribiendo o con **notas de voz**: «¿tienes hueco el jueves por la tarde para un nombre en la muñeca?». El bot siempre contesta por escrito.
 - El bot consulta los huecos, reserva, enseña y cancela sus citas, y recibe fotos del diseño.
 - Contesta dudas del estudio (cuidados, señal, edad…) con RAG sobre un documento del estudio.
 - Acepta o rechaza el presupuesto **pulsando un botón**, sin escribir.
@@ -121,27 +121,59 @@ ngrok http 127.0.0.1:8001   # pon esta URL + /webhook como webhook de entrada en
 
 ## Estructura
 
-```
-back/
-  main.py        endpoints
-  modelos.py     tablas y datos de entrada
-  reglas.py      horario, solapes y huecos libres
-  seguridad.py   tokens, claves y códigos por WhatsApp
-chatbot/
-  servidor.py    webhook de WhatsApp y avisos del back
-  agente.py      el grafo de LangGraph y el prompt
-  tools.py       las herramientas que usa la IA
-  api.py         las llamadas del bot a la API
-  whatsapp.py    enviar mensajes y botones con Vonage
-  indexar.py     prepara el RAG
-front/src/app/
-  pages/         inicio, login, reservar, mis-citas, panel
-  services/      llamadas a la API
-```
+El proyecto tiene tres carpetas. Cada una es un programa distinto que se arranca por separado:
+
+| Carpeta | En una frase |
+|---|---|
+| `back/` | El **cerebro con las reglas**: guarda las citas y decide qué se puede y qué no. |
+| `front/` | La **página web** que ven el cliente y el tatuador. |
+| `chatbot/` | El **bot de WhatsApp**: entiende lo que escribe o dice el cliente y se lo pide al back. |
+
+La web y el bot no se hablan entre ellos: los dos le piden las cosas al back. Así las reglas están en un solo sitio y da igual por dónde reserve el cliente.
+
+### `back/`: la API
+
+Es el único que toca la base de datos. Recibe peticiones de la web y del bot, comprueba que quien pide tiene permiso y que la cita cumple las reglas, y contesta.
+
+| Archivo | Qué hace |
+|---|---|
+| `main.py` | Todos los endpoints (las "puertas" de la API): reservar, ver huecos, login, panel del tatuador… Encima de cada uno pone quién puede entrar. |
+| `modelos.py` | Cómo es una cita y un cliente: qué datos tienen y cuáles son obligatorios. |
+| `reglas.py` | Las reglas del estudio: si una hora está dentro del horario, si se solapa con otra cita y qué huecos quedan libres un día. |
+| `seguridad.py` | Quién eres: crea y comprueba los tokens de sesión, la clave del bot y los códigos de 6 cifras que llegan por WhatsApp. |
+| `database.py` | Crea la base de datos `tatuador.db` (SQLite, un solo archivo). |
+| `imagenes/` | Las fotos de los diseños que suben los clientes, con nombre aleatorio. No se sube a git. |
+
+### `front/`: la web
+
+Una aplicación de Angular. No guarda nada importante: todo lo pide al back.
+
+| Carpeta o archivo (en `src/app/`) | Qué hace |
+|---|---|
+| `pages/` | Las pantallas: `inicio`, `login`, `reservar`, `mis-citas` (cliente) y `panel` (tatuador). |
+| `services/` | Las llamadas al back: `auth.service.ts` para entrar y salir, `citas.service.ts` para todo lo de las citas. |
+| `models/` | La forma de una cita en TypeScript, igual que en el back. |
+| `auth.ts` | Los "porteros" de las páginas (a `/panel` solo entra el tatuador) y el que añade el token a cada petición. Solo esconden pantallas: la seguridad de verdad está en el back. |
+| `app.routes.ts` | Qué pantalla se ve en cada dirección (`/reservar`, `/mis-citas`…). |
+| `tatuar.ts` | Animación de los dibujos, que se trazan como si los hiciera la aguja. |
+
+### `chatbot/`: el bot de WhatsApp
+
+El recorrido de un mensaje es: **WhatsApp → Vonage → `servidor.py` → `agente.py` (Gemini) → `tools.py` → `api.py` → back**, y la respuesta vuelve por `whatsapp.py`.
+
+| Archivo o carpeta | Qué hace |
+|---|---|
+| `servidor.py` | La puerta de entrada. Recibe los mensajes de Vonage (texto, fotos, notas de voz y botones), comprueba que vienen firmados por Vonage y se los pasa al agente. También recibe los avisos del back, como el presupuesto, y los manda por WhatsApp. |
+| `agente.py` | La IA. Le da a Gemini las instrucciones, la fecha de hoy y si ya conoce al cliente, y recuerda la conversación de cada número. |
+| `tools.py` | Lo que la IA puede hacer: ver huecos, reservar, ver y cancelar citas, y buscar información del estudio. El número del cliente lo pone siempre el código, nunca la IA. |
+| `api.py` | Las llamadas del bot al back, identificándose con su clave. |
+| `whatsapp.py` | Enviar mensajes y botones por Vonage y descargar las fotos y audios que manda el cliente. |
+| `indexar.py` | Se ejecuta a mano. Prepara el RAG: trocea `conocimiento/estudio.md` y lo guarda en `chroma_db/` para que el bot pueda buscar ahí sus respuestas. |
+| `conocimiento/` | La información del estudio en texto normal: horario, señal, cancelaciones, cuidados… Si la cambias, vuelve a ejecutar `indexar.py`. |
+| `chroma_db/` | La base de datos de búsqueda que crea `indexar.py`. |
 
 ## Próximos pasos
 
 - Que el tatuador cree citas desde el panel.
-- Notas de voz en el bot.
 - Recordatorio por WhatsApp 24 horas antes.
 - Despliegue.
