@@ -14,7 +14,7 @@
 }
 
 <div class="lista">
-  @for (cita of citas.value() ?? []; track cita.id) {
+  @for (cita of citas.hasValue() ? citas.value() : []; track cita.id) {
     <article class="cita" [class.apagada]="cita.estado === 'cancelada'">
       <div>
         <span class="estado mono" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
@@ -44,7 +44,7 @@
       }
     </article>
   } @empty {
-    @if (!citas.isLoading()) {
+    @if (citas.hasValue()) {
       <section class="vacio">
         <p>Todavía no tienes citas.</p>
         <a routerLink="/reservar" class="boton">Reservar la primera</a>

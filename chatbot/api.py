@@ -33,6 +33,12 @@ def ver_huecos(fecha: str, duracion_horas: int) -> list[str]:
     return _comprobar(r)
 
 
+def nombre_de_cliente(telefono: str) -> str | None:
+    """GET /clientes/600... → su nombre, o None si todavía no es cliente."""
+    r = requests.get(f"{API}/clientes/{telefono}", headers=CABECERAS, timeout=15)
+    return _comprobar(r)["nombre"]
+
+
 def crear_cita(datos: dict) -> dict:
     """POST /citas → la cita creada."""
     r = requests.post(f"{API}/citas", json=datos, headers=CABECERAS)

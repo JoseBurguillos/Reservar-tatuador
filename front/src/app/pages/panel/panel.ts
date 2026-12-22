@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 
@@ -19,6 +19,39 @@ export class Panel {
 
   // GET /citas como signal: citas.value() es la lista, citas.reload() la vuelve a pedir
   citas = this.citasService.citas();
+
+  // Las citas, por fecha. hasValue(): si la petición falla, leer value() daría un error
+  private ordenadas = computed(() =>
+    this.citas.hasValue() ? [...this.citas.value()].sort((a, b) => a.inicio.localeCompare(b.inicio)) : [],
+  );
+
+  // Lo que ya no necesita nada: canceladas, completadas o de días pasados (la más reciente, primero)
+  historial = computed(() => this.ordenadas().filter(terminada).reverse());
+
+  // Lo que sigue vivo, agrupado por lo que toca hacer
+  grupos = computed(() => {
+    const vivas = this.ordenadas().filter((cita) => !terminada(cita));
+    return [
+      {
+        titulo: 'Por responder',
+        ayuda: 'Ponles precio y el cliente podrá aceptar.',
+        vacio: 'Nada pendiente. Estás al día.',
+        citas: vivas.filter((c) => c.estado === 'pendiente'),
+      },
+      {
+        titulo: 'Esperando al cliente',
+        ayuda: 'Ya tienen precio. Puedes cambiarlo hasta que contesten.',
+        vacio: 'Ningún presupuesto por contestar.',
+        citas: vivas.filter((c) => c.estado === 'presupuestada'),
+      },
+      {
+        titulo: 'Confirmadas',
+        ayuda: 'Tus próximas sesiones.',
+        vacio: 'Todavía no hay sesiones confirmadas.',
+        citas: vivas.filter((c) => c.estado === 'confirmada'),
+      },
+    ];
+  });
 
   error = signal('');
   presupuestos: Record<number, number | null> = {}; // el presupuesto que escribe el tatuador en cada cita
@@ -60,4 +93,8 @@ export class Panel {
       this.error.set(mensajeDeError(e));
     }
   }
+}
+
+function terminada(cita: Cita) {
+  return cita.estado === 'cancelada' || cita.estado === 'completada' || new Date(cita.fin) < new Date();
 }

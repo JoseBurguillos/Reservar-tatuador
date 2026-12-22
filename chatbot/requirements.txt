@@ -1,0 +1,12 @@
+# Bot de WhatsApp. Instalar con: pip install -r requirements.txt
+fastapi==0.168.1
+uvicorn==0.57.0
+pydantic==2.14.4
+PyJWT==2.15.1                    # comprobar la firma de Vonage en el webhook
+python-dotenv==1.2.4
+requests==2.34.2                 # Vonage y nuestra API
+langgraph==1.3.3
+langchain-core==1.9.5
+langchain-google-genai==4.6.0    # Gemini y sus embeddings
+langchain-chroma==1.2.0          # la base del RAG
+langchain-text-splitters==1.2.0

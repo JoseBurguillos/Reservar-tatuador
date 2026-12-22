@@ -54,9 +54,12 @@ def inicio():
 @app.get("/citas")#Enseña todas las citas
 def listar_citas(_: dict = Depends(solo_tatuador)):   #solo el tatuador ve TODAS las citas
     with Session(engine) as sesion: # abre la conversión  con la nase de datos
-        return sesion.exec(select(Cita)).all()
-        #Le pedimos Select * from citas.....
-        
+        # join: junta cada cita con su cliente (SELECT ... FROM cita JOIN cliente)
+        filas = sesion.exec(select(Cita, Cliente).join(Cliente)).all()
+        # los datos de la cita + el nombre del cliente, para que el panel no enseñe solo un número
+        return [{**cita.model_dump(), "cliente_nombre": cliente.nombre} for cita, cliente in filas]
+
+
 def guardar_cita(datos: CitaNueva) -> Cita:
     """Comprueba horario y hueco, busca o crea el cliente y guarda la cita.
     La usan todos los endpoints que crean citas (bot, cliente web, tatuador)."""
@@ -218,6 +221,15 @@ def responder_presupuesto(telefono: str, id_cita: int, acepta: bool, precio: flo
     
     
     
+# 👤 Quién entra: Bot de WhatsApp (clave X-Clave): ¿conocemos ya a quien escribe?
+@app.get("/clientes/{telefono}")
+def ver_cliente(telefono: str, _: None = Depends(solo_bot)):
+    """El nombre del cliente, o None si es nuevo. Así el bot no se lo vuelve a preguntar."""
+    with Session(engine) as sesion:
+        cliente = sesion.exec(select(Cliente).where(Cliente.telefono == normalizar_telefono(telefono))).first()
+        return {"nombre": cliente.nombre if cliente else None}
+
+
 # 👤 Quién entra: Bot de WhatsApp (clave X-Clave): citas del teléfono que le escribe
 @app.get("/clientes/{telefono}/citas")
 def citas_de_cliente(telefono: str, _: None = Depends(solo_bot)):

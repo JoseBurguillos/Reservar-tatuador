@@ -10,68 +10,98 @@
   <p class="error" role="alert">No se han podido cargar las citas. Comprueba que la API está en marcha y pulsa Actualizar citas.</p>
 }
 
-<div class="lista">
-  @for (cita of citas.value() ?? []; track cita.id) {
-    <article class="cita" [class.apagada]="cita.estado === 'cancelada'">
-      <!-- Foto del diseño -->
-      @if (cita.imagen) {
-        <a [href]="citasService.urlImagen(cita.imagen)" target="_blank" rel="noopener">
-          <img [src]="citasService.urlImagen(cita.imagen)" alt="Diseño de la cita {{ cita.id }}" />
-        </a>
-      } @else {
-        <div class="sin-foto">Sin diseño:<br />asesorar</div>
-      }
+@if (citas.hasValue()) {
+  <!-- Resumen: cuántas hay en cada grupo; cada número lleva a su sección -->
+  <nav class="resumen" aria-label="Resumen de citas">
+    @for (grupo of grupos(); track grupo.titulo) {
+      <a [href]="'/panel#grupo-' + $index">
+        <span class="cuantas" [class.cero]="!grupo.citas.length">{{ grupo.citas.length }}</span>
+        {{ grupo.titulo }}
+      </a>
+    }
+  </nav>
 
-      <!-- Datos -->
-      <div class="datos">
-        <div class="arriba">
-          <span class="estado mono" [attr.data-estado]="cita.estado">{{ cita.estado }}</span>
-          <span class="mono suave">Cita {{ cita.id }}, cliente {{ cita.cliente_id }}</span>
-        </div>
-        <h2>{{ cita.inicio | date: "EEEE d 'de' MMMM" }}</h2>
-        <p class="hora mono">{{ cita.inicio | date: 'HH:mm' }} – {{ cita.fin | date: 'HH:mm' }}</p>
-        <p>
-          {{ cita.zona }}, <span class="mono">{{ cita.tamano_cm }} cm</span>
-          @if (cita.presupuesto != null) {
-            <span class="mono precio">{{ cita.presupuesto }} €</span>
+  @for (grupo of grupos(); track grupo.titulo) {
+    <section class="grupo" [id]="'grupo-' + $index">
+      <header class="grupo-cabecera">
+        <h2>{{ grupo.titulo }}</h2>
+        <p class="suave">{{ grupo.citas.length ? grupo.ayuda : grupo.vacio }}</p>
+      </header>
+
+      @for (cita of grupo.citas; track cita.id) {
+        <article class="cita">
+          <!-- La fecha, como en una agenda -->
+          <div class="fecha">
+            <span class="dia-semana">{{ cita.inicio | date: 'EEEE' }}</span>
+            <span class="dia">{{ cita.inicio | date: 'd' }}</span>
+            <span class="mes">{{ cita.inicio | date: 'MMMM' }}</span>
+            <span class="mono">{{ cita.inicio | date: 'HH:mm' }}–{{ cita.fin | date: 'HH:mm' }}</span>
+          </div>
+
+          <!-- Foto del diseño -->
+          @if (cita.imagen) {
+            <a class="foto" [href]="citasService.urlImagen(cita.imagen)" target="_blank" rel="noopener">
+              <img [src]="citasService.urlImagen(cita.imagen)" alt="Diseño de la cita {{ cita.id }}, ver en grande" />
+            </a>
+          } @else {
+            <div class="foto sin-foto">Sin diseño:<br />asesorar</div>
           }
-        </p>
-        @if (cita.descripcion) {
-          <p class="suave">{{ cita.descripcion }}</p>
-        }
 
-        @if (cita.estado === 'presupuestada') {
-          <p class="suave">Esperando a que el cliente acepte el presupuesto.</p>
-        }
+          <!-- Datos y acciones -->
+          <div class="datos">
+            <div class="arriba">
+              <h3>{{ cita.zona }}, {{ cita.tamano_cm }} cm</h3>
+              @if (cita.presupuesto != null) {
+                <span class="precio">{{ cita.presupuesto }} €</span>
+              }
+            </div>
+            @if (cita.descripcion) {
+              <p>{{ cita.descripcion }}</p>
+            }
+            <p class="suave">{{ cita.cliente_nombre }}, <span class="mono">cita {{ cita.id }}</span></p>
 
-        <!-- Acciones: poner precio (o corregirlo mientras el cliente no ha contestado) -->
-        @if (cita.estado === 'pendiente' || cita.estado === 'presupuestada') {
-          <div class="acciones">
-            <input
-              type="number"
-              min="0"
-              aria-label="Presupuesto en euros"
-              placeholder="Presupuesto €"
-              [(ngModel)]="presupuestos[cita.id]"
-            />
-            <button
-              type="button"
-              class="boton"
-              [disabled]="presupuestos[cita.id] == null"
-              (click)="enviarPresupuesto(cita)"
-            >
-              {{ cita.estado === 'pendiente' ? 'Enviar presupuesto' : 'Cambiar presupuesto' }}
-            </button>
-            <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
+            <div class="acciones">
+              @if (cita.estado !== 'confirmada') {
+                <input
+                  type="number"
+                  min="0"
+                  [attr.aria-label]="'Presupuesto en euros de la cita ' + cita.id"
+                  placeholder="Presupuesto €"
+                  [(ngModel)]="presupuestos[cita.id]"
+                />
+                <button
+                  type="button"
+                  class="boton"
+                  [disabled]="presupuestos[cita.id] == null"
+                  (click)="enviarPresupuesto(cita)"
+                >
+                  {{ cita.estado === 'pendiente' ? 'Enviar presupuesto' : 'Cambiar presupuesto' }}
+                </button>
+              }
+              <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
+            </div>
           </div>
-        } @else if (cita.estado === 'confirmada') {
-          <div class="acciones">
-            <button type="button" class="boton boton-peligro" (click)="cancelar(cita)">Cancelar cita</button>
-          </div>
-        }
-      </div>
-    </article>
-  } @empty {
-    <p class="suave">Todavía no hay citas.</p>
+        </article>
+      }
+    </section>
   }
-</div>
+
+  <!-- Historial: cerrado, para que no estorbe -->
+  @if (historial().length) {
+    <details class="historial">
+      <summary>Historial ({{ historial().length }})</summary>
+      <ul>
+        @for (cita of historial(); track cita.id) {
+          <li>
+            <span class="mono">{{ cita.inicio | date: 'dd/MM/yy HH:mm' }}</span>
+            <span>{{ cita.cliente_nombre }}: {{ cita.zona }}, {{ cita.tamano_cm }} cm</span>
+            <span class="suave">{{ cita.estado }}</span>
+            <span class="mono">{{ cita.presupuesto != null ? cita.presupuesto + ' €' : '' }}</span>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+} @else if (citas.isLoading()) {
+  <p class="suave" aria-live="polite">Cargando citas…</p>
+}

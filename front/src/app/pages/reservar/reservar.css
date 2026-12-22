@@ -100,3 +100,11 @@ form .boton {
     justify-self: stretch;
   }
 }
+
+/* La cita está creada pero la foto ha fallado */
+.foto-fallida {
+  display: grid;
+  justify-items: start;
+  gap: var(--e-4);
+  margin: var(--e-5) 0;
+}

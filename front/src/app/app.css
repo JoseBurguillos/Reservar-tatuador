@@ -109,9 +109,9 @@ main.contenedor {
 
 /* ─── Pie ────────────────────────────────────────────────────────────────── */
 .pie {
-  margin-top: var(--e-10);
   padding: var(--e-8) 0 var(--e-7);
-  border-top: 1px solid var(--borde);
+  border-top: 1px solid #38322d; /* separa el pie del cierre de la portada */
+  background: var(--texto);
   font-size: 0.9375rem;
 }
 
@@ -125,6 +125,18 @@ main.contenedor {
   color: var(--texto-suave);
 }
 
+.pie .marca {
+  color: var(--fondo);
+}
+
+.pie .marca span {
+  color: #c9615a; /* el burdeos, aclarado para que se vea sobre negro */
+}
+
+.pie .pie-rejilla > div > p:not(.pie-titulo) {
+  color: var(--fondo);
+}
+
 .pie a {
   display: inline-block;
   padding: var(--e-1) 0;
@@ -133,7 +145,7 @@ main.contenedor {
 
 @media (hover: hover) and (pointer: fine) {
   .pie a:hover {
-    text-decoration-color: var(--acento);
+    text-decoration-color: currentColor;
   }
 }
 

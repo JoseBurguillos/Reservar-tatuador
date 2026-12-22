@@ -14,6 +14,11 @@ export interface Cita {
   presupuesto: number | null;
 }
 
+// La cita como la ve el tatuador en su panel: además trae el nombre del cliente
+export interface CitaPanel extends Cita {
+  cliente_nombre: string;
+}
+
 // Lo que enviamos para crear una cita (CitaNueva en Python)
 export interface CitaNueva {
   nombre: string;

@@ -32,8 +32,7 @@ export class Reservar {
     return null;
   });
 
-  // Paso 3: datos del cliente y del tatuaje
-  // Si ha iniciado sesión, nombre y teléfono vienen ya rellenos (del token)
+  // Paso 3: datos del cliente (de su sesión, no se preguntan) y del tatuaje
   private usuario = inject(AuthService).usuario();
   nombre = this.usuario?.nombre ?? '';
   telefono = this.usuario?.telefono ?? '';
@@ -46,6 +45,10 @@ export class Reservar {
   enviando = signal(false);
   error = signal('');
   citaCreada = signal<Cita | null>(null);
+
+  // Estado de la foto: va aparte, porque puede fallar aunque la cita ya esté creada
+  subiendoFoto = signal(false);
+  errorFoto = signal('');
 
   alElegirImagen(evento: Event) {
     const input = evento.target as HTMLInputElement;
@@ -61,7 +64,7 @@ export class Reservar {
 
     try {
       // 1º crea la cita
-      let cita = await this.citasService.crear({
+      const cita = await this.citasService.crear({
         nombre: this.nombre,
         telefono: this.telefono,
         inicio,
@@ -71,17 +74,34 @@ export class Reservar {
         tamano_cm: this.tamanoCm,
       });
 
-      // 2º si hay foto, la sube con el id que nos ha devuelto la API
-      if (this.imagen) {
-        cita = await this.citasService.subirImagen(cita.id, this.imagen);
-      }
-
+      // La cita ya existe: enseñamos "Solicitud enviada" pase lo que pase con la foto
       this.citaCreada.set(cita);
     } catch (e) {
       this.error.set(mensajeDeError(e, 'Algo ha fallado. Revisa los datos e inténtalo de nuevo.'));
       this.huecos.reload(); // por si alguien ha cogido ese hueco mientras tanto
     } finally {
       this.enviando.set(false);
+    }
+
+    // 2º si la cita se ha creado y hay foto, la sube
+    if (this.citaCreada() && this.imagen) await this.subirFoto();
+  }
+
+  // Sube la foto a la cita ya creada. Si falla, el botón "Volver a subir" llama otra vez aquí
+  // y NO se crea otra cita
+  async subirFoto() {
+    const cita = this.citaCreada();
+    if (!cita || !this.imagen) return;
+
+    this.subiendoFoto.set(true);
+    this.errorFoto.set('');
+
+    try {
+      this.citaCreada.set(await this.citasService.subirImagen(cita.id, this.imagen));
+    } catch (e) {
+      this.errorFoto.set(mensajeDeError(e, 'Revisa tu conexión y vuelve a intentarlo.'));
+    } finally {
+      this.subiendoFoto.set(false);
     }
   }
 

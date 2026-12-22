@@ -13,8 +13,8 @@
   <div class="hero-texto">
     <h1>Tatuajes de línea fina, con cita previa</h1>
     <p class="intro">
-      Estudio privado en Malasaña. Mira los huecos libres, cuéntame tu idea y te confirmo la cita con
-      presupuesto.
+      Estudio privado en Malasaña. Mira los huecos libres, cuéntame tu idea y te mando un
+      presupuesto antes de confirmar nada.
     </p>
     <div class="acciones">
       <a routerLink="/reservar" class="boton">Reservar cita</a>
@@ -29,6 +29,10 @@
       <path data-trazo [attr.d]="d" />
     }
     <g data-tras>
+      @for (d of hero.solidos; track $index) {
+        <path class="solido" [attr.d]="d" />
+      }
+      <path class="centro" [attr.d]="hero.centro" />
       @for (p of hero.puntos; track $index) {
         <circle class="punto" [attr.cx]="p[0]" [attr.cy]="p[1]" r="1.1" />
       }
@@ -40,11 +44,43 @@
   <div class="seccion-cabecera">
     <h2>Estilos</h2>
     <ng-container [ngTemplateOutlet]="adornoTitulo" />
+    <p class="entradilla">La misma rama, de cuatro maneras.</p>
   </div>
   <ul class="lista-estilos">
     @for (estilo of estilos; track estilo.nombre) {
       <li>
-        <span class="estilo-nombre">{{ estilo.nombre }}</span>
+        @switch (estilo.nombre) {
+          @case ('Fine line') {
+            <svg class="muestra" viewBox="0 0 120 120" aria-hidden="true">
+              @for (d of muestras.linea; track $index) {
+                <path [attr.d]="d" />
+              }
+            </svg>
+          }
+          @case ('Blackwork') {
+            <svg class="muestra" viewBox="0 0 120 120" aria-hidden="true">
+              <path class="grueso" [attr.d]="muestras.tallo" />
+              @for (d of muestras.negro; track $index) {
+                <path class="solido" [attr.d]="d" />
+              }
+            </svg>
+          }
+          @case ('Dotwork') {
+            <svg class="muestra" viewBox="0 0 120 120" aria-hidden="true">
+              @for (p of muestras.puntos; track $index) {
+                <circle class="punto" [attr.cx]="p[0]" [attr.cy]="p[1]" r="0.62" />
+              }
+            </svg>
+          }
+          @case ('Lettering') {
+            <svg class="muestra" viewBox="0 0 142 120" aria-hidden="true">
+              @for (d of muestras.letra; track $index) {
+                <path class="grueso" [attr.d]="d" />
+              }
+            </svg>
+          }
+        }
+        <h3 class="estilo-nombre">{{ estilo.nombre }}</h3>
         <p>{{ estilo.texto }}</p>
       </li>
     }
@@ -119,8 +155,20 @@
   </ol>
 </section>
 
-<section class="seccion reserva">
-  <h2>¿Tienes una idea? Cuéntamela.</h2>
-  <p>Elige día y hora en la agenda. También puedes reservar por WhatsApp: el asistente te enseña los huecos libres.</p>
-  <a routerLink="/reservar" class="boton">Reservar cita</a>
+<section class="reserva sobre-tinta">
+  <div class="reserva-texto">
+    <h2>¿Tienes una idea? Cuéntamela.</h2>
+    <p>Elige día y hora en la agenda. También puedes reservar por WhatsApp: el asistente te enseña los huecos libres.</p>
+    <a routerLink="/reservar" class="boton">Reservar cita</a>
+  </div>
+  <svg class="reserva-pieza" tatuar="scroll" [tatuarDuracion]="1200" viewBox="18 18 90 84" aria-hidden="true">
+    @for (d of luna.trazos; track $index) {
+      <path data-trazo [attr.d]="d" />
+    }
+    <g data-tras>
+      @for (p of luna.puntos; track $index) {
+        <circle class="punto" [attr.cx]="p[0]" [attr.cy]="p[1]" r="0.7" />
+      }
+    </g>
+  </svg>
 </section>

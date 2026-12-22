@@ -6,12 +6,29 @@
       Tu cita del <strong>{{ cita.inicio | date: "EEEE d 'de' MMMM, HH:mm" }}</strong> está
       <strong>pendiente</strong>. El tatuador revisará tu idea y te mandará un presupuesto. La cita se confirma cuando lo aceptes.
     </p>
+
+    <!-- La foto va aparte: si falla, se reintenta sin volver a reservar -->
+    @if (subiendoFoto()) {
+      <p class="suave">Subiendo la foto…</p>
+    } @else if (errorFoto()) {
+      <div class="foto-fallida">
+        <p class="error"><strong>Tu cita está guardada, pero la foto no se ha subido.</strong> {{ errorFoto() }}</p>
+        <label>
+          Elegir otra foto <span class="suave">(JPG, PNG o WEBP, hasta 5 MB)</span>
+          <input type="file" accept=".jpg,.jpeg,.png,.webp" (change)="alElegirImagen($event)" />
+        </label>
+        <button type="button" class="boton" [disabled]="!imagen" (click)="subirFoto()">Volver a subir la foto</button>
+      </div>
+    } @else if (cita.imagen) {
+      <p class="suave">Tu foto se ha subido bien.</p>
+    }
+
     <a routerLink="/" class="boton boton-secundario">Volver al inicio</a>
   </section>
 } @else {
   <header class="cabecera-pagina">
     <h1>Reservar cita</h1>
-    <p>Tres pasos: el día, la hora y tu idea. Te confirmo la cita con presupuesto por WhatsApp.</p>
+    <p>Tres pasos: el día, la hora y tu idea. Te mando el presupuesto por WhatsApp y tú decides si lo aceptas.</p>
   </header>
 
   <!-- Paso 1: día y duración -->
@@ -65,12 +82,10 @@
   <!-- Paso 3: datos -->
   @if (horaElegida()) {
     <section class="paso">
-      <h2><span class="mono numero">3</span> Tu idea y tus datos</h2>
+      <h2><span class="mono numero">3</span> Tu idea</h2>
       <form #formulario="ngForm" (ngSubmit)="reservar()">
-        <div class="fila">
-          <label>Nombre <input name="nombre" [(ngModel)]="nombre" required /></label>
-          <label>Teléfono <input name="telefono" type="tel" [(ngModel)]="telefono" required /></label>
-        </div>
+        <!-- Nombre y teléfono salen de su sesión: no hay que volver a pedirlos -->
+        <p class="suave">Reservas como <strong>{{ nombre }}</strong>, <span class="mono">{{ telefono }}</span></p>
         <div class="fila">
           <label>Zona del cuerpo <input name="zona" [(ngModel)]="zona" placeholder="Antebrazo, espalda…" required /></label>
           <label>Tamaño (cm) <input name="tamano" type="number" min="1" [(ngModel)]="tamanoCm" required /></label>

@@ -3,7 +3,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Tatuar } from '../../tatuar';
-import { adorno, piezaHero, piezasFlash } from './flash';
+import { adorno, muestras, piezaHero, piezasFlash } from './flash';
 
 @Component({
   selector: 'app-inicio',
@@ -15,6 +15,8 @@ export class Inicio {
   hero = piezaHero;
   flash = piezasFlash;
   adorno = adorno;
+  muestras = muestras; // la misma rama dibujada en cada estilo
+  luna = piezasFlash[0]; // la pieza que cierra la página
 
   estilos = [
     { nombre: 'Fine line', texto: 'Líneas de una sola aguja. Piezas pequeñas y delicadas que envejecen bien.' },
@@ -26,7 +28,7 @@ export class Inicio {
   // El proceso, en orden
   pasos = [
     { titulo: 'Cita', texto: 'Eliges un hueco libre en la agenda desde la web o por WhatsApp.' },
-    { titulo: 'Diseño', texto: 'Me cuentas la idea, la zona y el tamaño. Te confirmo la cita con presupuesto.' },
+    { titulo: 'Diseño', texto: 'Me cuentas la idea, la zona y el tamaño. Te mando un presupuesto y, si lo aceptas, la cita queda confirmada.' },
     { titulo: 'Sesión', texto: 'Una persona cada vez, material desechable y sin prisas.' },
     { titulo: 'Cuidado', texto: 'Te llevas por escrito cómo curarlo. Si algo no va bien, me escribes.' },
   ];

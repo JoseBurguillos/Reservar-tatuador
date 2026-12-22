@@ -30,16 +30,21 @@ def ver_huecos(fecha: str, duracion_horas: int) -> str:
 
 
 @tool
-def reservar_cita(nombre: str, fecha: str, hora: str, duracion_horas: int,
+def reservar_cita(fecha: str, hora: str, duracion_horas: int,
                   zona: str, tamano_cm: int, config: RunnableConfig,
-                  descripcion: str | None = None) -> str:
+                  descripcion: str | None = None, nombre: str | None = None) -> str:
     """Reserva una cita. Úsala solo cuando el cliente haya elegido una hora de las libres
-    y tengas su nombre, la zona del cuerpo y el tamaño aproximado en cm.
-    fecha: AAAA-MM-DD. hora: HH:MM. descripcion: opcional (si no sabe qué hacerse)."""
+    y tengas la zona del cuerpo y el tamaño aproximado en cm.
+    fecha: AAAA-MM-DD. hora: HH:MM. descripcion: opcional (si no sabe qué hacerse).
+    nombre: solo si es un cliente nuevo; si ya es cliente, no lo pongas."""
     telefono = config["configurable"]["telefono"]   # ← lo pone nuestro código, la IA no lo ve
     inicio = datetime.fromisoformat(f"{fecha}T{hora}")
     fin = inicio + timedelta(hours=duracion_horas)  # el fin lo calcula Python, no la IA
     try:
+        # Si ya es cliente, vale el nombre de su ficha; si no, el que nos haya dicho
+        nombre = api.nombre_de_cliente(telefono) or nombre
+        if not nombre:
+            return "Es un cliente nuevo: pregúntale su nombre antes de reservar."
         cita = api.crear_cita({
             "nombre": nombre,
             "telefono": telefono,

@@ -52,13 +52,20 @@ export const piezaHero = {
     'M86 236 C70 226 60 230 52 218 C66 212 80 220 86 236',
     'M140 140 C150 154 164 156 172 150 C166 138 150 134 140 140',
     // la flor
-    ...flor(176, 92, 6, 14, 7, 13, 15),
-    circulo(176, 92, 5),
+    ...flor(176, 88, 6, 20, 10, 18, 15),
+    circulo(176, 88, 6),
   ],
+  // zonas de negro sólido: se rellenan cuando la aguja termina la línea
+  solidos: [
+    'M120 34 L131 188 L120 206 Z',
+    'M86 236 C70 226 60 230 52 218 C64 219 76 226 86 236 Z',
+    'M140 140 C150 154 164 156 172 150 C160 149 149 146 140 140 Z',
+    circulo(120, 275, 6),
+  ],
+  centro: circulo(176, 88, 6), // el corazón de la flor, en burdeos
   // dotwork: sombra de la hoja y pequeñas estrellas
   puntos: [
     [116, 70], [117, 82], [115, 94], [117, 106], [115, 118], [117, 130], [115, 142], [117, 154], [115, 166], [117, 178],
-    [124, 60], [125, 76], [124, 92],
     [52, 60], [58, 54], [48, 52], [196, 196], [202, 190], [190, 204], [64, 120],
   ] as [number, number][],
 };
@@ -123,13 +130,14 @@ export const piezasFlash: Pieza[] = [
     nombre: 'Geometría',
     medida: '9 cm',
     trazos: [
-      circulo(60, 60, 34),
-      'M60 22 L94 60 L60 98 L26 60 Z',
-      'M60 40 L78 72 L42 72 Z',
-      'M60 80 L42 48 L78 48 Z',
+      circulo(44, 60, 27),
+      circulo(76, 60, 27),
+      'M60 14 L60 106',
+      'M17 60 L103 60',
+      circulo(60, 60, 5),
     ],
-    tinte: circulo(60, 60, 6),
-    puntos: [[60, 16], [98, 60], [60, 104], [22, 60], [60, 60]],
+    tinte: 'M60 38.3 A27 27 0 0 1 60 81.7 A27 27 0 0 1 60 38.3 Z',
+    puntos: [[60, 8], [60, 112], [10, 60], [110, 60], [30, 46], [90, 74], [30, 74], [90, 46]],
   },
   {
     numero: '06',
@@ -152,3 +160,45 @@ export const adorno = [
   'M2 7 C24 1 44 13 66 7 C82 3 96 3 110 7',
   'M116 7 L122 2 L128 7 L122 12 Z',
 ];
+
+// ─── La misma rama en cada estilo (viewBox 0 0 120 120) ─────────────────────
+// Así se ve la diferencia entre estilos sin tener que leerla.
+const tallo = 'M60 112 C57 84 63 52 60 26';
+const hojas: [number, number][] = [
+  // altura en el tallo y giro
+  [96, 58], [88, -58], [74, 54], [66, -54], [52, 48], [44, -48], [30, 0],
+];
+const ramaHojas = hojas.map(([y, giro]) => petalo(60, y, 13, 4.6, 12, giro));
+
+// Dotwork: puntos repartidos en espiral dentro de cada hoja, más juntos cerca del tallo
+function punteado(): [number, number][] {
+  const puntos: [number, number][] = [];
+  for (const [y, giro] of hojas) {
+    const a = (giro * Math.PI) / 180;
+    for (let i = 0; i < 56; i++) {
+      const radio = Math.sqrt(i / 56);
+      const angulo = i * 2.39996; // ángulo áureo: reparte sin que se noten filas
+      const largo = radio * Math.sin(angulo);
+      if (largo > 0 && i % 2) continue; // media hoja con la mitad de puntos: ahí está la luz
+      const x = radio * Math.cos(angulo) * 4.8;
+      const dist = 13 + 12 * largo;
+      puntos.push([60 + dist * Math.sin(a) + x * Math.cos(a), y - dist * Math.cos(a) + x * Math.sin(a)]);
+    }
+  }
+  for (let y = 32; y <= 112; y += 3.2) puntos.push([60, y]);
+  return puntos;
+}
+
+export const muestras = {
+  linea: [tallo, ...ramaHojas],
+  negro: ramaHojas,
+  tallo,
+  puntos: punteado(),
+  // la palabra «rama», trazada a mano
+  letra: [
+    'M6 74 C12 66 15 56 17 47 C20 53 26 49 29 52 C25 60 23 72 29 73 C33 73 35 68 37 63',
+    'M54 53 C46 44 36 54 36 64 C36 76 47 76 53 62 L56 49 C52 62 52 73 57 73 C61 73 64 67 66 60 L69 49 L64 74 C67 60 73 47 78 49 C82 51 78 64 76 74 C79 60 85 47 90 49 C94 51 88 73 94 73 C97 73 99 68 100 63',
+    'M117 53 C109 44 99 54 99 64 C99 76 110 76 116 62 L119 49 C115 62 115 73 120 73 C126 73 130 64 136 58',
+    'M20 92 C50 84 90 84 124 90',
+  ],
+};

@@ -1,6 +1,6 @@
 :host {
   display: block;
-  padding-bottom: var(--e-8);
+  padding-bottom: var(--e-9);
 }
 
 .cabecera {
@@ -16,35 +16,110 @@ h1 {
   font-size: clamp(2.5rem, 6vw, 3.75rem);
 }
 
-.lista {
-  border-top: 1px solid var(--texto);
+.suave {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
 }
 
-/* Cada cita: foto del diseño a la izquierda, datos y acciones a la derecha */
+/* ─── Resumen: tres números que se leen de un vistazo ─────────────────────── */
+.resumen {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-block: 1px solid var(--texto);
+}
+
+.resumen a {
+  display: grid;
+  align-content: start;
+  gap: var(--e-2);
+  padding: var(--e-4) var(--e-4) var(--e-4) 0;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  text-decoration-color: transparent;
+  transition: text-decoration-color var(--dur-ui) ease;
+}
+
+.resumen a + a {
+  padding-left: var(--e-4);
+  border-left: 1px solid var(--borde);
+}
+
+.cuantas {
+  font-family: var(--fuente-titulos);
+  font-size: clamp(2.75rem, 7vw, 4rem);
+  line-height: 0.9;
+}
+
+/* Lo que espera respuesta tuya, en burdeos */
+.resumen a:first-child .cuantas:not(.cero) {
+  color: var(--acento);
+}
+
+.cuantas.cero {
+  color: var(--texto-suave);
+}
+
+/* ─── Grupos ──────────────────────────────────────────────────────────────── */
+.grupo {
+  padding-top: var(--e-8);
+  scroll-margin-top: var(--e-6);
+}
+
+.grupo-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--e-1) var(--e-4);
+  padding-bottom: var(--e-4);
+  border-bottom: 1px solid var(--texto);
+}
+
+h2 {
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+}
+
+/* ─── Cada cita: fecha | diseño | datos ───────────────────────────────────── */
 .cita {
   display: grid;
-  grid-template-columns: 8rem 1fr;
-  align-items: start;
+  grid-template-columns: 7.5rem 10rem 1fr;
   gap: var(--e-5);
   padding: var(--e-5) 0;
   border-bottom: 1px solid var(--borde);
 }
 
-.cita.apagada {
-  color: var(--texto-suave);
+.fecha {
+  display: grid;
+  align-content: start;
+  line-height: 1.3;
 }
 
-.cita.apagada img {
-  opacity: 0.5;
+.dia-semana::first-letter {
+  text-transform: uppercase;
 }
 
-img,
-.sin-foto {
+.dia-semana {
   display: block;
-  width: 8rem;
-  height: 8rem;
+}
+
+.dia {
+  font-family: var(--fuente-titulos);
+  font-size: 4rem;
+  line-height: 0.95;
+}
+
+.fecha .mono {
+  margin-top: var(--e-2);
+}
+
+.foto {
+  width: 10rem;
+  height: 10rem;
+}
+
+.foto img {
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  filter: grayscale(0.2);
 }
 
 .sin-foto {
@@ -56,72 +131,71 @@ img,
   text-align: center;
 }
 
+.datos {
+  display: grid;
+  align-content: start;
+  gap: var(--e-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .arriba {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--e-3);
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--e-4);
 }
 
-/* El estado: texto con un punto delante, nunca solo color */
-.estado {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--e-2);
-}
-
-.estado::before {
-  content: '';
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  border: 1px solid currentColor;
-}
-
-.estado[data-estado='pendiente'] { color: var(--acento); }
-.estado[data-estado='presupuestada'] { color: var(--acento); }
-.estado[data-estado='presupuestada']::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
-.estado[data-estado='confirmada'] { color: var(--texto); }
-.estado[data-estado='confirmada']::before { background: currentColor; }
-.estado[data-estado='cancelada'],
-.estado[data-estado='completada'] { color: var(--texto-suave); }
-
-h2 {
-  margin-top: var(--e-2);
-  font-size: 1.625rem;
-}
-
-h2::first-letter {
-  text-transform: uppercase; /* "lunes" → "Lunes", sin tocar "de diciembre" */
-}
-
-.hora {
-  margin: var(--e-1) 0 var(--e-2);
-}
-
-.datos p + p {
-  margin-top: var(--e-2);
+h3::first-letter {
+  text-transform: uppercase;
 }
 
 .precio {
-  margin-left: var(--e-2);
-  color: var(--texto);
-}
-
-.suave {
-  color: var(--texto-suave);
-  font-size: 0.9375rem;
+  flex: none;
+  font-family: var(--fuente-titulos);
+  font-size: 2rem;
+  line-height: 1;
 }
 
 .acciones {
   display: flex;
   flex-wrap: wrap;
   gap: var(--e-2);
-  margin-top: var(--e-4);
+  margin-top: var(--e-3);
 }
 
 .acciones input {
   width: 9.5rem;
+}
+
+/* ─── Historial ───────────────────────────────────────────────────────────── */
+.historial {
+  margin-top: var(--e-8);
+  border-top: 1px solid var(--texto);
+}
+
+.historial summary {
+  padding: var(--e-4) 0;
+  cursor: pointer;
+}
+
+.historial ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historial li {
+  display: grid;
+  grid-template-columns: 9rem 1fr 7rem 4rem;
+  align-items: baseline;
+  gap: var(--e-1) var(--e-4);
+  padding: var(--e-3) 0;
+  border-top: 1px solid var(--borde);
+}
+
+.historial li > :last-child {
+  text-align: right;
 }
 
 .error {
@@ -131,11 +205,33 @@ h2::first-letter {
   background: var(--superficie);
 }
 
-@media (max-width: 35rem) {
+@media (hover: hover) and (pointer: fine) {
+  .resumen a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+@media (max-width: 48rem) {
+  /* La fecha y el diseño arriba, los datos debajo a todo el ancho */
   .cita {
-    grid-template-columns: 1fr;
+    grid-template-columns: 1fr auto;
   }
 
+  .foto {
+    width: 8rem;
+    height: 8rem;
+  }
+
+  .datos {
+    grid-column: 1 / -1;
+  }
+
+  .historial li {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+@media (max-width: 35rem) {
   .acciones > * {
     flex: 1 1 100%;
   }

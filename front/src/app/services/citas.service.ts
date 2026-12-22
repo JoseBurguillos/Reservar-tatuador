@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Cita, CitaNueva } from '../models/cita';
+import { Cita, CitaNueva, CitaPanel } from '../models/cita';
 
 // Todas las llamadas a la API de FastAPI están aquí
 //  - LEER   → httpResource: una petición que funciona como una signal y se repite sola
@@ -17,7 +17,7 @@ export class CitasService {
 
   // GET /citas → .value() tiene la lista; .reload() la vuelve a pedir
   citas() {
-    return httpResource<Cita[]>(() => `${this.api}/citas`);
+    return httpResource<CitaPanel[]>(() => `${this.api}/citas`);
   }
 
   // GET /mis-citas → las del cliente que ha iniciado sesión (la API saca el teléfono del token)

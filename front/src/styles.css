@@ -191,6 +191,38 @@ svg {
   }
 }
 
+/* ─── Sobre tinta: zonas negras (cierre de la portada y pie) ─────────────── */
+.sobre-tinta {
+  --texto-suave: #b8aca0; /* piel en sombra: 8:1 sobre tinta */
+  color: var(--fondo);
+}
+
+.sobre-tinta p {
+  color: var(--texto-suave);
+}
+
+.sobre-tinta .boton {
+  background: var(--fondo);
+  border-color: var(--fondo);
+  color: var(--texto);
+}
+
+.sobre-tinta :focus-visible {
+  outline-color: var(--fondo); /* el burdeos no se ve sobre negro */
+}
+
+.sobre-tinta .aguja-punta {
+  fill: var(--fondo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sobre-tinta .boton:not(:disabled):hover {
+    background: var(--acento);
+    border-color: var(--acento);
+    color: var(--fondo);
+  }
+}
+
 /* ─── Tarjetas: una hoja con línea fina, sin sombra ───────────────────────── */
 .tarjeta {
   background: transparent;

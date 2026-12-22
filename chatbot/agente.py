@@ -4,11 +4,13 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.runnables import RunnableConfig
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
+import api
 from tools import TOOLS
 
 load_dotenv(Path(__file__).parent / ".env")
@@ -18,6 +20,8 @@ DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "doming
 
 PROMPT = """Eres el asistente de WhatsApp de un estudio de tatuaje. Hablas en español, \
 con un tono cercano y profesional, y con mensajes cortos (es WhatsApp).
+
+Con quién hablas: {cliente}
 
 Hoy es {hoy}.
 Próximos días (úsalos para saber qué fecha es "el miércoles", "mañana"...):
@@ -34,8 +38,8 @@ Duración orientativa de la cita según el tatuaje:
 
 Reglas:
 - Antes de reservar, usa SIEMPRE ver_huecos y ofrece solo horas que te haya devuelto.
-- Para reservar necesitas: nombre, día, hora elegida, zona del cuerpo y tamaño aproximado en cm.
-  Si falta algo, pregúntalo. La descripción es opcional: si no sabe qué hacerse, el tatuador le asesora.
+- Para reservar necesitas: día, hora elegida, zona del cuerpo y tamaño aproximado en cm.
+  El nombre, solo si es un cliente nuevo. Si falta algo, pregúntalo. La descripción es opcional: si no sabe qué hacerse, el tatuador le asesora.
 - Nunca inventes horas, precios ni datos. El presupuesto lo da el tatuador al confirmar la cita.
 - Para dudas del estudio (cuidados, señal, cancelaciones, edad, pagos...) usa buscar_info_estudio
   y responde SOLO con lo que devuelva, sin añadir explicaciones ni consejos que no vengan ahí.
@@ -54,7 +58,7 @@ Tú: Eso no lo tengo claro, se lo consulto al tatuador y te digo 👍
 
 Cliente: Quiero un nombre en la muñeca el jueves
 (ver_huecos para el jueves con 2 horas devuelve 10:00 y 17:00)
-Tú: ¡Genial! El jueves tengo libre a las 10:00 o a las 17:00. ¿Cuál te viene mejor? Y dime tu nombre y el tamaño aproximado en cm.
+Tú: ¡Genial! El jueves tengo libre a las 10:00 o a las 17:00. ¿Cuál te viene mejor? Y dime el tamaño aproximado en cm.
 """
 
 
@@ -74,9 +78,22 @@ modelo = ChatGoogleGenerativeAI(
 ).bind_tools(TOOLS)                    
 
 
-def nodo_agente(estado: MessagesState):
+def quien_escribe(telefono: str) -> str:
+    """La frase del prompt que le dice a la IA si ya conocemos a esta persona."""
+    try:
+        nombre = api.nombre_de_cliente(telefono)
+    except Exception as e:                # si la API falla, el bot sigue contestando
+        print("No se pudo mirar si es cliente:", e)
+        nombre = None
+    if nombre:
+        return f"{nombre}, que ya es cliente. NO le preguntes su nombre, ya lo sabes."
+    return "un cliente nuevo. Pregúntale su nombre cuando vaya a reservar."
+
+
+def nodo_agente(estado: MessagesState, config: RunnableConfig):
     hoy = date.today()
     sistema = SystemMessage(PROMPT.format(
+        cliente=quien_escribe(config["configurable"]["telefono"]),   # lo mira Python, no la IA
         hoy=f"{DIAS[hoy.weekday()]} {hoy:%d/%m/%Y}",   # "martes 15/12/2026"
         calendario=calendario(),                       # la lista de los próximos 14 días
     ))

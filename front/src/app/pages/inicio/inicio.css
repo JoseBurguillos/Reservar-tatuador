@@ -89,46 +89,56 @@
   color: var(--texto-suave);
 }
 
-/* ─── Estilos ────────────────────────────────────────────────────────────── */
+/* ─── Estilos: la misma rama, cuatro técnicas ─────────────────────────────── */
 .lista-estilos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--e-7) var(--e-5);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.lista-estilos li {
-  display: grid;
-  gap: var(--e-2);
-  padding: var(--e-5) 0;
-  border-bottom: 1px solid var(--borde);
+.muestra {
+  width: 100%;
+  height: clamp(10rem, 22vw, 17rem);
+  margin-bottom: var(--e-5);
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.lista-estilos li:first-child {
-  border-top: 1px solid var(--borde);
+.muestra .grueso {
+  stroke-width: 2.2;
+}
+
+.solido {
+  fill: var(--texto);
+  stroke: none;
+}
+
+.centro {
+  fill: var(--acento);
+  stroke: none;
 }
 
 .estilo-nombre {
   font-family: var(--fuente-titulos);
-  font-size: clamp(2rem, 5vw, 3rem);
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
+  font-weight: 400;
   line-height: 1.05;
 }
 
 .lista-estilos p {
-  max-width: 30rem;
+  margin-top: var(--e-2);
   color: var(--texto-suave);
 }
 
-@media (min-width: 48rem) {
-  .estilos {
-    display: grid;
-    grid-template-columns: 1fr 2fr;
-    gap: var(--e-7);
-  }
-
-  .lista-estilos li {
-    grid-template-columns: 1fr 1fr;
-    align-items: baseline;
-    gap: var(--e-6);
+@media (min-width: 60rem) {
+  .lista-estilos {
+    grid-template-columns: repeat(4, 1fr);
   }
 }
 
@@ -332,22 +342,56 @@
   }
 }
 
-/* ─── Reserva ────────────────────────────────────────────────────────────── */
+/* ─── Reserva: el cierre, piel sobre tinta y de lado a lado ───────────────── */
 .reserva {
+  display: grid;
+  gap: var(--e-7);
+  align-items: center;
+  padding: var(--e-9) 0;
+  background: var(--texto);
+  box-shadow: 0 0 0 100vmax var(--texto); /* lleva el negro hasta los bordes… */
+  clip-path: inset(0 -100vmax);           /* …sin crear scroll horizontal */
+}
+
+.reserva-texto {
   display: grid;
   justify-items: start;
   gap: var(--e-5);
-  padding-bottom: 0;
 }
 
 .reserva h2 {
   max-width: 14ch;
-  font-size: clamp(2.75rem, 8vw, 5rem);
+  font-size: clamp(2.75rem, 8vw, 5.5rem);
 }
 
 .reserva p {
   max-width: 34rem;
-  color: var(--texto-suave);
+}
+
+.reserva-pieza {
+  justify-self: center;
+  width: min(70%, 24rem);
+  height: auto;
+  fill: none;
+  stroke: var(--fondo);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.reserva-pieza .punto {
+  fill: var(--fondo);
+}
+
+@media (min-width: 56rem) {
+  .reserva {
+    grid-template-columns: 1.4fr 1fr;
+  }
+
+  .reserva-pieza {
+    justify-self: end;
+    width: 100%;
+  }
 }
 
 /* Movimiento reducido: el marco y el color aparecen sin trazarse */
