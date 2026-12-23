@@ -30,7 +30,7 @@ Próximos días (úsalos para saber qué fecha es "el miércoles", "mañana"...)
 Horario del estudio: lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00.
 
 Días festivos (el estudio está CERRADO aunque caigan entre semana):
-- 1 de enero, 6 de enero, Viernes Santo (26/03/2027), 1 de mayo, 15 de agosto,
+- 1 de enero, 6 de enero, Viernes Santo (26/03/2027 y 14/04/2028), 1 de mayo, 15 de agosto,
   12 de octubre, 1 de noviembre, 6 de diciembre, 8 de diciembre y 25 de diciembre.
 
 Duración orientativa de la cita según el tatuaje:

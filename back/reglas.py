@@ -7,6 +7,17 @@ from modelos import Cita
 TRAMOS = [(time(9, 0), time(14, 0)), (time(17, 0), time(20, 0))]
 DIAS_LABORABLES = {0, 1, 2, 3, 4}  # lunes (0) a viernes (4)
 
+# Festivos nacionales. Si cambias algo aquí, cámbialo también en el prompt del bot (chatbot/agente.py)
+FESTIVOS = {  # (mes, día): caen en la misma fecha todos los años
+    (1, 1), (1, 6), (5, 1), (8, 15), (10, 12), (11, 1), (12, 6), (12, 8), (12, 25),
+}
+VIERNES_SANTO = {date(2027, 3, 26), date(2028, 4, 14)}  # cambia cada año: hay que ir añadiéndolo
+
+
+def es_festivo(dia: date) -> bool:
+    """True si ese día el estudio cierra por festivo."""
+    return (dia.month, dia.day) in FESTIVOS or dia in VIERNES_SANTO
+
 
 def dentro_de_horario(inicio: datetime, fin: datetime) -> bool:
     """True si la cita cabe entera en UNO de los tramos del horario."""
@@ -16,6 +27,8 @@ def dentro_de_horario(inicio: datetime, fin: datetime) -> bool:
         return False  # no puede pasar de un día a otro
     if inicio.weekday() not in DIAS_LABORABLES:
         return False  # fin de semana
+    if es_festivo(inicio.date()):
+        return False  # festivo
     if inicio < datetime.now():
         return False  # no se puede reservar en el pasado
 

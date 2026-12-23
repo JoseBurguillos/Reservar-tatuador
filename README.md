@@ -2,7 +2,7 @@
 
 App de citas para un estudio de tatuaje. El cliente puede reservar **desde la web** o **hablando por WhatsApp con un bot con IA**, y las dos vías usan la misma API.
 
-El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00. La API solo deja reservar en esas horas y sin solaparse con otras citas.
+El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00, y cierra los festivos nacionales. La API solo deja reservar en esas horas y sin solaparse con otras citas.
 
 <!-- Demo: aquí irá el vídeo -->
 
@@ -190,4 +190,3 @@ El recorrido de un mensaje es: **WhatsApp → Vonage → `servidor.py` → `agen
 ## Próximos pasos
 
 - Vídeo de demostración.
-- Despliegue (PostgreSQL en lugar de SQLite y plantillas de WhatsApp para los avisos).
