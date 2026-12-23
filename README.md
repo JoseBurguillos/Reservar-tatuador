@@ -74,16 +74,29 @@ flowchart LR
 
 Hace falta Python 3.12 o superior, Node 20.19 o superior, una clave de la API de Gemini y una cuenta de Vonage con el sandbox de WhatsApp. ngrok solo hace falta para recibir mensajes de WhatsApp.
 
+> **Vonage también hace falta para la web.** El cliente entra con un código que le llega por WhatsApp, así que sin Vonage solo se puede usar el panel del tatuador (correo y contraseña del `.env`). En el sandbox, da de alta antes el móvil con el que vayas a probar.
+
+```powershell
+git clone https://github.com/JoseBurguillos/Reservar-tatuador.git
+cd Reservar-tatuador
+```
+
 ### 1. Variables de entorno
 
-Cada parte de Python tiene su propio `.env`.
+Cada parte de Python tiene su propio `.env`. Créalos a mano: no se suben a git.
+
+`JWT_SECRETO` y `CLAVE_NOTIFICAR` son claves largas que te inventas tú. Para sacar una, ejecuta esto (una vez para cada clave):
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
 `back/.env`
 ```
-JWT_SECRETO=
-TATUADOR_EMAIL=
+JWT_SECRETO=            # clave inventada: firma las sesiones de la web
+TATUADOR_EMAIL=         # con estos dos entra el tatuador al panel
 TATUADOR_CONTRASENA=
-CLAVE_NOTIFICAR=        # la misma en back y chatbot
+CLAVE_NOTIFICAR=        # clave inventada: la misma en back y chatbot
 ```
 
 `chatbot/.env`
