@@ -29,3 +29,8 @@ export interface CitaNueva {
   zona: string;
   tamano_cm: number;
 }
+
+// La que apunta el tatuador desde el panel: además puede llevar el precio (CitaPanelNueva en Python)
+export interface CitaPanelNueva extends CitaNueva {
+  presupuesto: number | null;
+}

@@ -1,0 +1,58 @@
+<form #formulario="ngForm" (ngSubmit)="guardar()">
+  <h2>Nueva cita</h2>
+  <p class="suave">Se guarda ya confirmada y el cliente recibe un WhatsApp con el día y la hora.</p>
+
+  <div class="fila">
+    <label>Nombre <input name="nombre" [(ngModel)]="nombre" minlength="2" required /></label>
+    <label>Teléfono <input name="telefono" type="tel" [(ngModel)]="telefono" minlength="9" required /></label>
+  </div>
+
+  <div class="fila">
+    <label>
+      Día
+      <input name="fecha" type="date" [min]="hoy" [ngModel]="fecha()" (ngModelChange)="fecha.set($event)" required />
+    </label>
+    <label>
+      Duración
+      <select name="duracion" [ngModel]="duracion()" (ngModelChange)="duracion.set($event)">
+        <option [ngValue]="1">1 hora</option>
+        <option [ngValue]="2">2 horas</option>
+        <option [ngValue]="3">3 horas</option>
+        <option [ngValue]="4">4 horas</option>
+      </select>
+    </label>
+    <label>
+      Hora
+      <select name="hora" [ngModel]="hora()" (ngModelChange)="hora.set($event)" required>
+        <option [ngValue]="null" disabled>Elige hora</option>
+        @if (huecos.hasValue()) {
+          @for (hueco of huecos.value(); track hueco) {
+            <option [ngValue]="hueco">{{ hueco | date: 'HH:mm' }}</option>
+          }
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (huecos.error()) {
+    <p class="error" role="alert">No se han podido cargar las horas libres. Vuelve a elegir el día.</p>
+  } @else if (huecos.hasValue() && !huecos.value().length) {
+    <p class="suave" aria-live="polite">No hay huecos ese día para esa duración.</p>
+  }
+
+  <div class="fila">
+    <label>Zona del cuerpo <input name="zona" [(ngModel)]="zona" required /></label>
+    <label>Tamaño (cm) <input name="tamano" type="number" min="1" step="1" [(ngModel)]="tamanoCm" required /></label>
+    <label>Precio en € (opcional) <input name="presupuesto" type="number" min="0" step="any" [(ngModel)]="presupuesto" /></label>
+  </div>
+
+  <label>Descripción (opcional) <textarea name="descripcion" rows="2" [(ngModel)]="descripcion"></textarea></label>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+
+  <button class="boton" type="submit" [disabled]="formulario.invalid || !hora() || enviando()">
+    {{ enviando() ? 'Guardando…' : 'Guardar cita' }}
+  </button>
+</form>

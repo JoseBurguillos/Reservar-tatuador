@@ -23,6 +23,7 @@ El estudio abre de lunes a viernes, de 9:00 a 14:00 y de 17:00 a 20:00. La API s
 
 **Tatuador (panel web)**
 - Ve todas las citas, envía o corrige el presupuesto y cancela.
+- Apunta citas de quien llama o va al estudio. Entran ya confirmadas y el cliente recibe un WhatsApp con el día y la hora.
 
 **Automático**
 - **Recordatorio por WhatsApp** el día antes: cada 30 minutos la API busca las citas confirmadas que empiezan en menos de 24 horas y avisa al cliente una sola vez.
@@ -188,6 +189,5 @@ El recorrido de un mensaje es: **WhatsApp → Vonage → `servidor.py` → `agen
 
 ## Próximos pasos
 
-- Que el tatuador cree citas desde el panel.
 - Vídeo de demostración.
 - Despliegue (PostgreSQL en lugar de SQLite y plantillas de WhatsApp para los avisos).

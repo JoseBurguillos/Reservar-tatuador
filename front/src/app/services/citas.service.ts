@@ -2,7 +2,7 @@ import { HttpClient, httpResource } from '@angular/common/http';
 import { Injectable, Signal, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Cita, CitaNueva, CitaPanel } from '../models/cita';
+import { Cita, CitaNueva, CitaPanel, CitaPanelNueva } from '../models/cita';
 
 // Todas las llamadas a la API de FastAPI están aquí
 //  - LEER   → httpResource: una petición que funciona como una signal y se repite sola
@@ -40,6 +40,11 @@ export class CitasService {
   // POST /citas (JSON)
   crear(datos: CitaNueva) {
     return firstValueFrom(this.http.post<Cita>(`${this.api}/mis-citas`, datos));  
+  }
+
+  // POST /panel/citas → la apunta el TATUADOR y entra ya confirmada
+  crearDesdePanel(datos: CitaPanelNueva) {
+    return firstValueFrom(this.http.post<Cita>(`${this.api}/panel/citas`, datos));
   }
 
   // POST /mis-citas/7/imagen → solo si la cita es TUYA (multipart/form-data, como un formulario con "Adjuntar archivo")
@@ -81,6 +86,13 @@ export class CitasService {
     return `${this.api}/${ruta}`;
   }
 
+}
+
+// "2026-12-14T10:00:00" + 2 horas → "2026-12-14T12:00:00"
+// Lo hacemos con texto para no liarnos con zonas horarias
+export function calcularFin(inicio: string, horas: number): string {
+  const hora = Number(inicio.slice(11, 13)) + horas;
+  return `${inicio.slice(0, 11)}${String(hora).padStart(2, '0')}:00:00`;
 }
 
 // Saca el mensaje que manda FastAPI en "detail" ("Ese hueco ya está ocupado"...)

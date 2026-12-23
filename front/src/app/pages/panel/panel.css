@@ -12,6 +12,12 @@
   padding: var(--e-8) 0 var(--e-6);
 }
 
+.botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--e-2);
+}
+
 h1 {
   font-size: clamp(2.5rem, 6vw, 3.75rem);
 }

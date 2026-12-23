@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 
 import { Cita } from '../../models/cita';
 import { AuthService } from '../../services/auth.service';
-import { CitasService, mensajeDeError } from '../../services/citas.service';
+import { CitasService, calcularFin, mensajeDeError } from '../../services/citas.service';
 
 @Component({
   selector: 'app-reservar',
@@ -68,7 +68,7 @@ export class Reservar {
         nombre: this.nombre,
         telefono: this.telefono,
         inicio,
-        fin: this.calcularFin(inicio, this.duracion()),
+        fin: calcularFin(inicio, this.duracion()),
         descripcion: this.descripcion || null, // vacía → null (es opcional)
         zona: this.zona,
         tamano_cm: this.tamanoCm,
@@ -103,12 +103,5 @@ export class Reservar {
     } finally {
       this.subiendoFoto.set(false);
     }
-  }
-
-  // "2026-12-14T10:00:00" + 2 horas → "2026-12-14T12:00:00"
-  // Lo hacemos con texto para no liarnos con zonas horarias
-  private calcularFin(inicio: string, horas: number): string {
-    const hora = Number(inicio.slice(11, 13)) + horas;
-    return `${inicio.slice(0, 11)}${String(hora).padStart(2, '0')}:00:00`;
   }
 }

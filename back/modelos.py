@@ -35,6 +35,14 @@ class CitaNueva(SQLModel):
     tamano_cm: int
 
 
+class CitaPanelNueva(CitaNueva):
+    """La que apunta el tatuador desde el panel: lo mismo, y el precio si ya lo han hablado."""
+    nombre: str = Field(min_length=2)
+    zona: str = Field(min_length=1)
+    tamano_cm: int = Field(ge=1)
+    presupuesto: float | None = Field(default=None, ge=0)
+
+
 class PedirCodigo(SQLModel):
     """Paso 1 del login del cliente: su móvil."""
     telefono: str = Field(min_length=9)

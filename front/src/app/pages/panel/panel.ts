@@ -7,10 +7,11 @@ import { Router } from '@angular/router';
 import { Cita } from '../../models/cita';
 import { AuthService } from '../../services/auth.service';
 import { CitasService, mensajeDeError } from '../../services/citas.service';
+import { NuevaCita } from './nueva-cita';
 
 @Component({
   selector: 'app-panel',
-  imports: [FormsModule, DatePipe],
+  imports: [FormsModule, DatePipe, NuevaCita],
   templateUrl: './panel.html',
   styleUrl: './panel.css',
 })
@@ -53,6 +54,7 @@ export class Panel {
     ];
   });
 
+  creando = signal(false); // ¿está abierto el formulario de nueva cita?
   error = signal('');
   presupuestos: Record<number, number | null> = {}; // el presupuesto que escribe el tatuador en cada cita
 
@@ -68,6 +70,12 @@ export class Panel {
         this.router.navigate(['/login']);
       }
     });
+  }
+
+  // El formulario avisa de que la cita está guardada: lo cerramos y recargamos la lista
+  alCrear() {
+    this.creando.set(false);
+    this.citas.reload();
   }
 
   // El tatuador ya no confirma: manda el precio y es el cliente quien acepta o rechaza

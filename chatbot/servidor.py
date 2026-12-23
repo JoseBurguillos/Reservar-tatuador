@@ -118,11 +118,13 @@ class Aviso(BaseModel):
 
 
 @app.post("/notificar")
-def notificar(aviso: Aviso, clave: str = Header(alias="X-Clave")):
+def notificar(aviso: Aviso, clave: str | None = Header(default=None, alias="X-Clave")):
     """El backend nos pide enviar un WhatsApp a un cliente (por ejemplo, al confirmar su cita)."""
-    if clave != CLAVE_NOTIFICAR:
+    if not clave or not CLAVE_NOTIFICAR or not secrets.compare_digest(clave, CLAVE_NOTIFICAR):
         raise HTTPException(status_code=401, detail="Clave incorrecta")
-    enviar_mensaje(aviso.telefono, aviso.mensaje)
+    # Si Vonage lo rechaza, se lo decimos al back: así no da por enviado un recordatorio que no ha salido
+    if not enviar_mensaje(aviso.telefono, aviso.mensaje):
+        raise HTTPException(status_code=502, detail="Vonage no ha aceptado el mensaje")
     return {"ok": True}
 
 

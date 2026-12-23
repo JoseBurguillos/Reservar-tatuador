@@ -11,8 +11,9 @@ DESDE = os.getenv("VONAGE_WHATSAPP_FROM")                   # el número del san
 URL = "https://messages-sandbox.nexmo.com/v1/messages"       # la API de mensajes del sandbox de Vonage
 
 
-def enviar_mensaje(telefono: str, texto: str) -> None:
-    """Envía un WhatsApp con Vonage. telefono: "34000000000" (sin + ni espacios)."""
+def enviar_mensaje(telefono: str, texto: str) -> bool:
+    """Envía un WhatsApp con Vonage. telefono: "34000000000" (sin + ni espacios).
+    Devuelve True si Vonage acepta el mensaje y False si no."""
     respuesta = requests.post(
         URL,
         auth=(CLAVE, SECRETO),                               # usuario y contraseña de la API
@@ -28,8 +29,9 @@ def enviar_mensaje(telefono: str, texto: str) -> None:
 
     if respuesta.ok:
         print("Mensaje enviado a", telefono)
-    else:
-        print("Error al enviar:", respuesta.text)
+        return True
+    print("Error al enviar:", respuesta.text)
+    return False
 
 def enviar_botones(telefono: str, texto: str, botones: list[tuple[str, str]]) -> bool:
     """Envía un WhatsApp con botones de respuesta (mensaje interactivo de Vonage).

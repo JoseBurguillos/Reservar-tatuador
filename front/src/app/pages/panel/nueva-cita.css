@@ -1,0 +1,32 @@
+form {
+  display: grid;
+  gap: var(--e-4);
+  max-width: 48rem;
+  margin-bottom: var(--e-7);
+  padding: var(--e-5) 0;
+  border-top: 1px solid var(--texto);
+}
+
+h2 {
+  font-size: clamp(1.875rem, 4vw, 2.5rem);
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--e-4);
+}
+
+.fila label {
+  flex: 1 1 12rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+}
+
+.boton {
+  justify-self: start;
+}

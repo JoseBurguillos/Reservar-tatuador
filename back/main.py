@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 from database import engine           
-from modelos import Cita, CitaNueva, Cliente, CodigoWhatsApp, Login, PedirCodigo
+from modelos import Cita, CitaNueva, CitaPanelNueva, Cliente, CodigoWhatsApp, Login, PedirCodigo
 
 from reglas import dentro_de_horario, hay_solape, huecos_libres
 from seguridad import (MINUTOS_CODIGO, comprobar_codigo, crear_token, es_el_tatuador, gastar_codigo,
@@ -84,9 +84,10 @@ def listar_citas(_: dict = Depends(solo_tatuador)):   #solo el tatuador ve TODAS
         return [{**cita.model_dump(), "cliente_nombre": cliente.nombre} for cita, cliente in filas]
 
 
-def guardar_cita(datos: CitaNueva) -> Cita:
+def guardar_cita(datos: CitaNueva, estado: str = "pendiente") -> Cita:
     """Comprueba horario y hueco, busca o crea el cliente y guarda la cita.
-    La usan todos los endpoints que crean citas (bot, cliente web, tatuador)."""
+    La usan todos los endpoints que crean citas (bot, cliente web, tatuador).
+    El estado lo decide cada endpoint, nunca los datos que llegan de fuera."""
     if not dentro_de_horario(datos.inicio, datos.fin):
         raise HTTPException(status_code=400, detail="Fuera del horario del estudio")
 
@@ -102,7 +103,7 @@ def guardar_cita(datos: CitaNueva) -> Cita:
             sesion.add(cliente)
             sesion.flush()                       # le da un id sin guardar aún
 
-        cita = Cita.model_validate(datos, update={"cliente_id": cliente.id})
+        cita = Cita.model_validate(datos, update={"cliente_id": cliente.id, "estado": estado})
         sesion.add(cita)
         sesion.commit()
         sesion.refresh(cita)
@@ -114,7 +115,26 @@ def guardar_cita(datos: CitaNueva) -> Cita:
 def crear_cita(datos: CitaNueva, _: None = Depends(solo_bot)):   # 🔒 solo el bot
     """El bot crea una cita para el teléfono que le escribe por WhatsApp."""
     return guardar_cita(datos)
-    
+
+
+# 👤 Quién entra: Tatuador (token): apunta una cita desde el panel (el cliente ha llamado o ha ido al estudio)
+@app.post("/panel/citas")
+def crear_cita_panel(datos: CitaPanelNueva, tareas: BackgroundTasks, _: dict = Depends(solo_tatuador)):  # 🔒
+    """Entra ya confirmada: el tatuador lo ha hablado con el cliente. Se le avisa por WhatsApp."""
+    if not 11 <= len(normalizar_telefono(datos.telefono)) <= 15:
+        raise HTTPException(status_code=400, detail="Ese teléfono no parece válido")
+    cita = guardar_cita(datos, estado="confirmada")   # si algo no cuadra, lanza el error y no se avisa
+
+    with Session(engine) as sesion:
+        cliente = sesion.get(Cliente, cita.cliente_id)        # el dueño de la cita
+        mensaje = f"¡Hola {cliente.nombre}! El tatuador te ha apuntado una cita para el {cita.inicio:%d/%m a las %H:%M}."
+        if cita.presupuesto is not None:
+            mensaje += f" El precio es de {cita.presupuesto:g} €."
+        mensaje += " Si no te viene bien, escríbeme por aquí y la cancelamos."
+        tareas.add_task(avisar_cliente, cliente.telefono, mensaje)   # después de responder al panel
+    return cita
+
+
 # Tatuador (token): cancela desde el panel y se avisa al cliente
 @app.patch("/citas/{id_cita}/cancelar")
 def cancelar_cita(id_cita: int, tareas: BackgroundTasks, _: dict = Depends(solo_tatuador)):  # 🔒
