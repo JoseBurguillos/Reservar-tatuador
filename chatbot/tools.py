@@ -32,12 +32,20 @@ def ver_huecos(fecha: str, duracion_horas: int) -> str:
 @tool
 def reservar_cita(fecha: str, hora: str, duracion_horas: int,
                   zona: str, tamano_cm: int, config: RunnableConfig,
-                  descripcion: str | None = None, nombre: str | None = None) -> str:
+                  descripcion: str | None = None, nombre: str | None = None,
+                  sin_foto: bool = False) -> str:
     """Reserva una cita. Úsala solo cuando el cliente haya elegido una hora de las libres
     y tengas la zona del cuerpo y el tamaño aproximado en cm.
     fecha: AAAA-MM-DD. hora: HH:MM. descripcion: opcional (si no sabe qué hacerse).
-    nombre: solo si es un cliente nuevo; si ya es cliente, no lo pongas."""
+    nombre: solo si es un cliente nuevo; si ya es cliente, no lo pongas.
+    sin_foto: True solo si el cliente ha dicho que no tiene foto o que prefiere que le asesoren."""
     telefono = config["configurable"]["telefono"]   # ← lo pone nuestro código, la IA no lo ve
+
+    # Sin foto y sin que haya dicho que va sin ella → no reservamos todavía (lo decide Python, no la IA)
+    if telefono not in api.fotos_pendientes and not sin_foto:
+        return ("Aún NO está reservada. Pregúntale si tiene una foto del diseño para mandártela "
+                "o si prefiere que le asesore el tatuador.")
+
     inicio = datetime.fromisoformat(f"{fecha}T{hora}")
     fin = inicio + timedelta(hours=duracion_horas)  # el fin lo calcula Python, no la IA
     try:

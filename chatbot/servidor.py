@@ -59,7 +59,11 @@ async def recibir(request: Request, tareas: BackgroundTasks):
         foto = descargar_foto(datos["image"]["url"])
         if foto:
             api.fotos_pendientes[telefono] = foto   # la guardamos hasta que haya cita
-            tareas.add_task(responder, telefono, "Te mando una foto del diseño que quiero.", foto)
+            texto = "Te mando una foto del diseño que quiero."
+            pie = datos["image"].get("caption")     # lo que ha escrito debajo de la foto, si ha escrito algo
+            if pie:
+                texto = f"{texto} {pie}"
+            tareas.add_task(responder, telefono, texto, foto)
     elif datos.get("message_type") == "audio":
         print(f"Audio de {telefono}")
         audio = descargar_foto(datos["audio"]["url"])   # vale para cualquier archivo, no solo fotos
