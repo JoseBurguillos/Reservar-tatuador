@@ -85,4 +85,6 @@ def descargar_foto(url):
     return None
 
 if __name__ == "__main__":
-    enviar_mensaje("34000000000", "Hola, soy el bot del estudio de tatuaje")
+    # Prueba a mano: pregunta el número para no dejar ninguno escrito en el código
+    numero = input("¿A qué número lo envío? (con 34 delante, sin + ni espacios): ")
+    enviar_mensaje(numero, "Hola, soy el bot del estudio de tatuaje")
